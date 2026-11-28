@@ -28,7 +28,7 @@ from db.models import (
 )
 
 # ── App bootstrap ─────────────────────────────────────────────────────────────
-app = FastAPI(title="HealthAI API", version="1.0.0")
+app = FastAPI(title="Kurexa API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], allow_credentials=True,

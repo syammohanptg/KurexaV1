@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────
-#  HealthAI – Start both servers (Mac / Linux)
+#  Kurexa – Start both servers (Mac / Linux)
 #  Run from the project root: chmod +x start.sh && ./start.sh
 # ──────────────────────────────────────────────
 
-echo "Starting HealthAI API (FastAPI) on port 8000..."
+echo "Starting Kurexa API (FastAPI) on port 8000..."
 uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload &
 API_PID=$!
 
 sleep 2
 
-echo "Starting HealthAI UI (Streamlit) on port 8501..."
+echo "Starting Kurexa UI (Streamlit) on port 8501..."
 streamlit run ui/app.py --server.port 8501 &
 UI_PID=$!
 
 echo ""
-echo "✅  HealthAI is running!"
+echo "✅  Kurexa is running!"
 echo "   API:  http://127.0.0.1:8000"
 echo "   UI:   http://localhost:8501"
 echo "   Docs: http://127.0.0.1:8000/docs"

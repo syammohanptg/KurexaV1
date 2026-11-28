@@ -1,4 +1,4 @@
-# 🩺 HealthAI Assistant — README
+# 🩺 Kurexa Assistant — README
 
 AI-powered symptom analysis with a Streamlit UI, FastAPI backend, SQL Server storage, and GPT-based reasoning.
 

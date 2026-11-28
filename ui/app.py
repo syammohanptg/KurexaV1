@@ -19,7 +19,7 @@ API = config.API_BASE_URL
 #  PAGE CONFIG & GLOBAL CSS
 # ══════════════════════════════════════════════════════════════════════════════
 st.set_page_config(
-    page_title="HealthAI Assistant",
+    page_title="Kurexa",
     page_icon="🩺",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -204,7 +204,7 @@ textarea {
     margin-right: 6px;
 }
 
-.divider { height: 1px; background: #2a3050; margin: 20px 0; }
+.divider { height: 1px; background: #2a3050; margin: 20px 0; color: #0068C9!important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -243,7 +243,7 @@ with st.sidebar:
     <div style='text-align:center; padding:16px 0 8px'>
         <span style='font-size:36px'>🩺</span>
         <div style='font-family:"DM Serif Display",serif; font-size:20px; color:#93c5fd; margin-top:4px'>
-            HealthAI
+            Kurexa
         </div>
         <div style='font-size:12px; color:#64748b'>Intelligent symptom analysis</div>
     </div>
@@ -283,8 +283,8 @@ with st.sidebar:
 def render_login():
     st.markdown("""
     <div class='hero'>
-        <h1>HealthAI Assistant</h1>
-        <p>AI-powered symptom analysis & personalised health guidance</p>
+        <h1>Kurexa</h1>
+        <p>Smart Health, Smarter You.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -470,7 +470,7 @@ def render_result(data: dict):
 def render_check():
     st.markdown("""
     <div class='hero' style='padding:16px 0 8px'>
-        <h1>Symptom Checker</h1>
+        <h1>Kurexa</h1>
         <p>Describe your symptoms and get AI-powered health insights</p>
     </div>
     """, unsafe_allow_html=True)
