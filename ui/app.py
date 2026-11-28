@@ -355,14 +355,28 @@ div[data-testid="stForm"] {
 
 .user-table-header {
     display: grid;
-    grid-template-columns: 3.8fr 1.3fr 1.3fr 1.2fr;
-    gap: 8px;
-    padding: 5px 8px;
+    grid-template-columns: minmax(220px, 3.8fr) minmax(90px, 1.3fr) minmax(90px, 1.3fr) minmax(90px, 1.2fr);
+    column-gap: 12px;
+    align-items: center;
+    padding: 7px 8px 6px;
     color: #ffffff;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.06em;
     border-bottom: 1px solid #33415f;
+}
+
+.directory-row-column {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+}
+
+.directory-action-column {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    min-height: 38px;
 }
 
 .directory-name {
@@ -951,7 +965,14 @@ def render_admin():
         filtered = [u for u in users if term in (u["email"] or "").lower()
                     or term in (u["full_name"] or "").lower()]
 
-        st.markdown("<div class='user-table-header'>USER &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ROLE &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; STATUS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ACTION</div>", unsafe_allow_html=True)
+        st.markdown("""
+        <div class='user-table-header'>
+            <div>USER</div>
+            <div>ROLE</div>
+            <div>STATUS</div>
+            <div style='text-align:right'>ACTION</div>
+        </div>
+        """, unsafe_allow_html=True)
 
         if not filtered:
             st.info("No users found.")
@@ -970,9 +991,9 @@ def render_admin():
                         unsafe_allow_html=True,
                     )
                 with col_role:
-                    st.markdown(f"<span class='{role_class} role-pill'>{role}</span>", unsafe_allow_html=True)
+                    st.markdown(f"<div class='directory-row-column'><span class='{role_class} role-pill'>{role}</span></div>", unsafe_allow_html=True)
                 with col_status:
-                    st.markdown(f"<span class='{status_class} status-pill'>● {status}</span>", unsafe_allow_html=True)
+                    st.markdown(f"<div class='directory-row-column'><span class='{status_class} status-pill'>● {status}</span></div>", unsafe_allow_html=True)
                 with col_action:
                     action = "Disable" if u["is_active"] else "Enable"
                     if st.button(action, use_container_width=True, key=f"toggle_user_{u['id']}"):
