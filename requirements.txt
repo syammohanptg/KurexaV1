@@ -1,4 +1,4 @@
-# HealthAI – Python dependencies
+# Kurexa – Python dependencies
 # Install with: pip install -r requirements.txt
 
 # Web frameworks
@@ -8,8 +8,7 @@ streamlit==1.35.0
 
 # Database
 sqlalchemy==2.0.30
-pyodbc==5.1.0
-# mssql+pyodbc driver (SQL Server / SQL Express)
+PyMySQL==1.1.1
 
 # Auth & security
 bcrypt==4.2.0

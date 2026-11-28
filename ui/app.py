@@ -47,25 +47,101 @@ html, body, [class*="css"] {
 section[data-testid="stSidebar"] {
     background: linear-gradient(180deg, #141824 0%, #1e2333 100%);
     border-right: 1px solid #2a3050;
+    width: 280px !important;
 }
 section[data-testid="stSidebar"] * { color: #c8cfe0 !important; }
-
-/* ── Cards ── */
-.card {
-    background: rgba(30, 35, 55, 0.85);
-    border: 1px solid #2a3050;
-    border-radius: 16px;
-    padding: 24px;
-    margin: 12px 0;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
-    backdrop-filter: blur(8px);
+section[data-testid="stSidebar"] > div {
+    padding-top: 0.25rem !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
 }
-.card-accent-green  { border-left: 4px solid #22c55e; }
-.card-accent-yellow { border-left: 4px solid #eab308; }
-.card-accent-red    { border-left: 4px solid #ef4444; }
-.card-accent-blue   { border-left: 4px solid #3b82f6; }
-.card-accent-purple { border-left: 4px solid #a855f7; }
-.card-accent-teal   { border-left: 4px solid #14b8a6; }
+section[data-testid="stSidebar"] hr {
+    margin: 0.65rem 0 !important;
+    border-color: #2a3050 !important;
+}
+
+/* ── Professional app shell ── */
+.block-container {
+    max-width: 1500px;
+    padding-top: 0.25rem !important;
+    padding-bottom: 0.75rem !important;
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+}
+
+/* ── Compact professional density ── */
+[data-testid="stVerticalBlock"] {
+    gap: 0.45rem;
+}
+
+section[data-testid="stMain"] [data-testid="stMarkdownContainer"] p {
+    margin-bottom: 0.25rem;
+}
+
+.stTabs [data-baseweb="tab-list"] {
+    min-height: 38px;
+    padding: 2px;
+}
+.stTabs [data-baseweb="tab"] {
+    height: 34px;
+    padding: 6px 14px;
+    font-size: 13px;
+}
+
+.stButton > button,
+button[kind="secondary"] {
+    background: #293449 !important;
+    color: #DCE5F2 !important;
+    border: 1px solid #39465D !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease;
+}
+
+.stButton > button:hover,
+button[kind="secondary"]:hover {
+    background: #35445E !important;
+    color: #FFFFFF !important;
+    border-color: #526783 !important;
+    transform: none;
+    box-shadow: none !important;
+}
+
+button[kind="primary"],
+.stButton > button[kind="primary"] {
+    background: #087F83 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #10A5A0 !important;
+    font-weight: 600 !important;
+}
+
+button[kind="primary"]:hover,
+.stButton > button[kind="primary"]:hover {
+    background: #0A918F !important;
+    color: #FFFFFF !important;
+    border-color: #10A5A0 !important;
+}
+
+.stButton > button:focus,
+button[kind="secondary"]:focus {
+    background: #087F83 !important;
+    color: #FFFFFF !important;
+    border-color: #10A5A0 !important;
+    box-shadow: 0 0 0 1px #10A5A0 !important;
+}
+
+/* Sidebar navigation uses the same button palette and active teal state */
+section[data-testid="stSidebar"] .stButton > button {
+    background: #293449 !important;
+    color: #DCE5F2 !important;
+    border: 1px solid #39465D !important;
+}
+
+section[data-testid="stSidebar"] .stButton > button:hover {
+    background: #35445E !important;
+    color: #FFFFFF !important;
+    border-color: #526783 !important;
+}
 
 /* ── Risk badges ── */
 .badge {
@@ -129,27 +205,11 @@ section[data-testid="stSidebar"] * { color: #c8cfe0 !important; }
 
 /* ── Input area ── */
 textarea {
+    min-height: 112px !important;
     background: #1e2333 !important;
     border: 1px solid #3b4270 !important;
     color: #e8eaf0 !important;
     border-radius: 12px !important;
-}
-
-/* ── Buttons ── */
-.stButton > button {
-    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-    color: white;
-    border: none;
-    border-radius: 10px;
-    padding: 10px 28px;
-    font-weight: 600;
-    font-size: 15px;
-    transition: all 0.2s;
-    width: 100%;
-}
-.stButton > button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(99,102,241,0.4);
 }
 
 /* ── Tabs ── */
@@ -204,7 +264,178 @@ textarea {
     margin-right: 6px;
 }
 
-.divider { height: 1px; background: #2a3050; margin: 20px 0; color: #0068C9!important; }
+.divider {
+    margin: 6px 0 !important;
+    height: 1px;
+    background: #2a3050;
+    color: #0068C9!important;
+}
+
+/* ── Profile card ── */
+.profile-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid #2a3050;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 8px 0;
+    text-align: center;
+}
+.profile-card div {
+    margin: 4px 0;
+}
+
+/* ── Page headers ── */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    margin: 0 0 5px 0;
+    min-height: 48px;
+    background: rgba(30,35,55,0.50);
+    border: 1px solid #2a3050;
+    border-radius: 10px;
+}
+.page-header h1 {
+    font-size: 20px;
+    margin: 0;
+    color: #f8fafc;
+}
+.page-header p {
+    color: #b6c2d6;
+    font-size: 11px;
+    margin: 2px 0 0;
+}
+
+.feature-strip {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.feature-strip .badge {
+    padding: 3px 9px;
+    font-size: 11px;
+}
+
+[data-testid="stExpander"] {
+    background: rgba(30,35,55,0.62);
+    border: 1px solid #2a3050;
+    border-radius: 12px;
+}
+
+[data-testid="stExpander"] details summary {
+    padding: 10px 14px;
+}
+
+div[data-testid="stForm"] {
+    border: 1px solid #2a3050;
+    background: rgba(30,35,55,0.60);
+    border-radius: 14px;
+    padding: 14px;
+}
+
+[data-testid="stMetric"] {
+    min-height: 58px;
+    padding: 7px 10px;
+    background: rgba(30,35,55,0.72);
+    border: 1px solid #2a3050;
+    border-radius: 9px;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #b6c2d6;
+    font-size: 11px;
+}
+
+[data-testid="stMetricValue"] {
+    color: #f8fafc;
+    font-size: 22px;
+}
+
+.user-table-header {
+    display: grid;
+    grid-template-columns: 3.8fr 1.3fr 1.3fr 1.2fr;
+    gap: 8px;
+    padding: 5px 8px;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid #33415f;
+}
+
+.directory-name {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.15;
+}
+
+.directory-email {
+    color: #cbd5e1;
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+.directory-divider {
+    height: 1px;
+    margin: 3px 0;
+    background: #2a3050;
+}
+
+.role-pill, .status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.role-admin {
+    color: #fbbf24;
+    background: rgba(245,158,11,0.12);
+    border: 1px solid rgba(245,158,11,0.28);
+}
+
+.role-user {
+    color: #93c5fd;
+    background: rgba(59,130,246,0.12);
+    border: 1px solid rgba(96,165,250,0.22);
+}
+
+.status-active {
+    color: #4ade80;
+    background: rgba(34,197,94,0.10);
+    border: 1px solid rgba(34,197,94,0.22);
+}
+
+.status-disabled {
+    color: #f87171;
+    background: rgba(239,68,68,0.10);
+    border: 1px solid rgba(239,68,68,0.22);
+}
+
+[data-testid="stHeading"] h4 {
+    margin: 2px 0;
+    font-size: 15px;
+}
+
+.active-nav-marker {
+    display: block;
+    width: 4px;
+    height: 100%;
+    background: #3b82f6;
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-top-left-radius: 10px;
+    border-bottom-left-radius: 10px;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -233,6 +464,12 @@ def api(method: str, path: str, **kwargs):
     except requests.exceptions.ConnectionError:
         st.error("⚠️  Cannot connect to the API. Make sure the FastAPI server is running.")
         return None
+    except requests.exceptions.Timeout:
+        st.error("⚠️ The API took too long to respond. Please verify FastAPI and try again.")
+        return None
+    except requests.exceptions.RequestException as exc:
+        st.error(f"⚠️ Cannot connect to the API: {exc}")
+        return None
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -240,21 +477,26 @@ def api(method: str, path: str, **kwargs):
 # ══════════════════════════════════════════════════════════════════════════════
 with st.sidebar:
     st.markdown("""
-    <div style='text-align:center; padding:16px 0 8px'>
-        <span style='font-size:36px'>🩺</span>
-        <div style='font-family:"DM Serif Display",serif; font-size:20px; color:#93c5fd; margin-top:4px'>
-            Kurexa
+    <div style='padding:8px 4px 4px 4px'>
+        <div style='display:flex; align-items:center; gap:10px'>
+            <span style='font-size:30px'>🩺</span>
+            <div>
+                <div style='font-family:"DM Serif Display",serif; font-size:21px; color:#93c5fd; line-height:1'>Kurexa</div>
+                <div style='font-size:11px; color:#64748b; margin-top:4px'>Health Intelligence</div>
+            </div>
         </div>
-        <div style='font-size:12px; color:#64748b'>Intelligent symptom analysis</div>
     </div>
     """, unsafe_allow_html=True)
     st.divider()
 
     if st.session_state.token:
-        st.markdown(f"**👤 {st.session_state.full_name}**")
-        if st.session_state.is_admin:
-            st.markdown('<span style="color:#f59e0b;font-size:12px">⭐ Admin</span>',
-                        unsafe_allow_html=True)
+        role = "Administrator" if st.session_state.is_admin else "Patient"
+        st.markdown(f"""
+        <div class='profile-card'>
+            <div style='font-size:13px; font-weight:600; color:#e8edf8'>👤 {st.session_state.full_name}</div>
+            <div style='font-size:11px; color:#94a3b8; margin-top:3px'>● {role}</div>
+        </div>
+        """, unsafe_allow_html=True)
 
         st.divider()
         nav_options = ["🔍 Symptom Check", "📋 My History"]
@@ -263,7 +505,10 @@ with st.sidebar:
 
         for opt in nav_options:
             key = opt.split()[-1].lower().replace("panel", "admin").replace("check", "check").replace("history", "history")
-            if st.button(opt, key=f"nav_{key}"):
+            is_active = st.session_state.page == key
+            if is_active:
+                st.markdown("<span class='active-nav-marker'></span>", unsafe_allow_html=True)
+            if st.button(opt, key=f"nav_{key}", type="primary" if is_active else "secondary"):
                 st.session_state.page = key
                 st.session_state.result = None
 
@@ -282,19 +527,21 @@ with st.sidebar:
 # ══════════════════════════════════════════════════════════════════════════════
 def render_login():
     st.markdown("""
-    <div class='hero'>
-        <h1>Kurexa</h1>
-        <p>Smart Health, Smarter You.</p>
+    <div class='page-header'>
+        <div>
+            <h1>Welcome to Kurexa</h1>
+            <p>Personalized symptom guidance and health insights</p>
+        </div>
+        <div style='font-size:30px'>🩺</div>
     </div>
     """, unsafe_allow_html=True)
 
-    col1, col2, col3 = st.columns([1, 1.4, 1])
+    col1, col2, col3 = st.columns([1, 1.35, 1])
     with col2:
         tab_login, tab_reg = st.tabs(["🔑 Sign In", "📝 Register"])
 
         with tab_login:
-            st.markdown("<br>", unsafe_allow_html=True)
-            email    = st.text_input("Email", key="l_email", placeholder="you@example.com")
+            email = st.text_input("Email", key="l_email", placeholder="you@example.com")
             password = st.text_input("Password", type="password", key="l_pass")
             if st.button("Sign In", key="btn_login"):
                 if email and password:
@@ -329,7 +576,7 @@ def render_login():
 
         st.markdown("""
         <div style='text-align:center; color:#475569; font-size:12px; margin-top:16px'>
-            Default admin: admin@healthai.com / Admin@123
+            Default admin: admin@kurexa.com / Admin@123
         </div>
         """, unsafe_allow_html=True)
 
@@ -454,24 +701,18 @@ def render_result(data: dict):
             st.markdown("</div>", unsafe_allow_html=True)
         st.markdown("</div>", unsafe_allow_html=True)
 
-    # ── Disclaimer ───────────────────────────────────────────────────────────
-    st.markdown("""
-    <div style='text-align:center; color:#475569; font-size:12px; margin-top:20px;
-                padding:12px; background:#141824; border-radius:10px'>
-        ⚠️ This is AI-generated information for educational purposes only.
-        Always consult a qualified healthcare professional for medical advice.
-    </div>
-    """, unsafe_allow_html=True)
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  PAGE: SYMPTOM CHECK
 # ══════════════════════════════════════════════════════════════════════════════
 def render_check():
     st.markdown("""
-    <div class='hero' style='padding:16px 0 8px'>
-        <h1>Kurexa</h1>
-        <p>Describe your symptoms and get AI-powered health insights</p>
+    <div class='page-header'>
+        <div>
+            <h1>Symptom Check</h1>
+            <p>Describe your symptoms to receive an AI-assisted overview</p>
+        </div>
+        <div style='font-size:28px'>🔍</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -491,8 +732,7 @@ def render_check():
     }
     pills = " ".join([f'<span class="badge badge-low" style="margin:2px">{feat_labels.get(f,f)}</span>'
                       for f in enabled if f != "history_tracking"])
-    st.markdown(f"<div style='margin-bottom:12px'>Active features: {pills}</div>",
-                unsafe_allow_html=True)
+    st.markdown(f"<div class='feature-strip'><span style='color:#64748b;font-size:12px'>Enabled:</span>{pills}</div>", unsafe_allow_html=True)
 
     col1, col2 = st.columns([2, 1])
     with col1:
@@ -511,24 +751,27 @@ def render_check():
         with col_lng:
             lng = st.number_input("Longitude", value=0.0, format="%.4f", key="lng")
 
-    if st.button("🔍 Analyze Symptoms", key="btn_analyze"):
-        if not symptoms.strip():
-            st.warning("Please describe your symptoms first.")
-        else:
-            with st.spinner("🤖 Consulting AI health model..."):
-                payload = {
-                    "symptoms": symptoms,
-                    "location_name": location_name,
-                    "latitude":  lat if lat != 0.0 else None,
-                    "longitude": lng if lng != 0.0 else None,
-                }
-                r = api("post", "/symptom-check", json=payload)
-                if r and r.status_code == 200:
-                    st.session_state.result = r.json()
-                    st.success("✅ Analysis complete!")
-                else:
-                    msg = r.json().get("detail", "Analysis failed") if r else "Connection error"
-                    st.error(f"❌ {msg}")
+    st.markdown("<div style='margin-top:2px'></div>", unsafe_allow_html=True)
+    col1, col2 = st.columns([2.15, 1])
+    with col1:
+        if st.button("🔍 Analyze Symptoms", key="btn_analyze"):
+            if not symptoms.strip():
+                st.warning("Please describe your symptoms first.")
+            else:
+                with st.spinner("🤖 Consulting AI health model..."):
+                    payload = {
+                        "symptoms": symptoms,
+                        "location_name": location_name,
+                        "latitude":  lat if lat != 0.0 else None,
+                        "longitude": lng if lng != 0.0 else None,
+                    }
+                    r = api("post", "/symptom-check", json=payload)
+                    if r and r.status_code == 200:
+                        st.session_state.result = r.json()
+                        st.success("✅ Analysis complete!")
+                    else:
+                        msg = r.json().get("detail", "Analysis failed") if r else "Connection error"
+                        st.error(f"❌ {msg}")
 
     if st.session_state.result:
         st.markdown("<div class='divider'></div>", unsafe_allow_html=True)
@@ -540,7 +783,12 @@ def render_check():
 #  PAGE: HISTORY
 # ══════════════════════════════════════════════════════════════════════════════
 def render_history():
-    st.markdown("## 📋 My Health History")
+    st.markdown("""
+    <div class='page-header'>
+        <div><h1>Health History</h1><p>Review previous symptom checks and risk summaries</p></div>
+        <div style='font-size:28px'>📋</div>
+    </div>
+    """, unsafe_allow_html=True)
 
     r = api("get", "/history")
     if not r or not r.ok:
@@ -605,7 +853,11 @@ def render_history():
 #  PAGE: ADMIN PANEL
 # ══════════════════════════════════════════════════════════════════════════════
 def render_admin():
-    st.markdown("## ⚙️ Admin Panel")
+    st.markdown("""
+    <div class='page-header'>
+        <div><h1>Administration</h1><p>Manage application features and user access</p></div>
+    </div>
+    """, unsafe_allow_html=True)
 
     tab_feat, tab_users = st.tabs(["🎛️ Feature Flags", "👥 User Management"])
 
@@ -634,47 +886,102 @@ def render_admin():
 
     # ── User Management ────────────────────────────────────────────────────────
     with tab_users:
-        st.markdown("### Manage Users")
-
-        with st.expander("➕ Create New User"):
-            nu_name  = st.text_input("Full Name", key="nu_name")
-            nu_email = st.text_input("Email",     key="nu_email")
-            nu_pass  = st.text_input("Password",  type="password", key="nu_pass")
-            nu_admin = st.checkbox("Grant Admin Access", key="nu_admin")
-            if st.button("Create User", key="btn_create_user"):
-                if nu_email and nu_pass:
-                    cr = api("post", "/admin/users", json={
-                        "email": nu_email, "password": nu_pass,
-                        "full_name": nu_name, "is_admin": nu_admin,
-                    })
-                    if cr and cr.status_code == 201:
-                        st.success("User created!"); st.rerun()
-                    else:
-                        msg = cr.json().get("detail","Error") if cr else "Error"
-                        st.error(msg)
+        st.markdown("#### Manage Users")
 
         ur = api("get", "/admin/users")
-        if ur and ur.ok:
-            users = ur.json()
-            for u in users:
-                col_info, col_badge, col_act = st.columns([3, 1, 1])
-                with col_info:
-                    st.markdown(f"**{u['full_name'] or u['email']}**  \n{u['email']}")
-                with col_badge:
-                    if u["is_admin"]:
-                        st.markdown('<span class="badge badge-moderate">⭐ Admin</span>',
-                                    unsafe_allow_html=True)
-                    status_color = "#22c55e" if u["is_active"] else "#ef4444"
-                    status_text  = "Active" if u["is_active"] else "Disabled"
-                    st.markdown(f'<span style="color:{status_color}; font-size:12px">● {status_text}</span>',
-                                unsafe_allow_html=True)
-                with col_act:
-                    btn_label = "Disable" if u["is_active"] else "Enable"
-                    if st.button(btn_label, key=f"toggle_user_{u['id']}"):
+        if not ur or not ur.ok:
+            st.error("Failed to load users.")
+            return
+
+        users = ur.json()
+        active_count = sum(1 for u in users if u["is_active"])
+        admin_count = sum(1 for u in users if u["is_admin"])
+
+        metric1, metric2, metric3 = st.columns(3)
+        metric1.metric("Total Users", len(users))
+        metric2.metric("Active", active_count)
+        metric3.metric("Administrators", admin_count)
+
+        search_col, create_col = st.columns([4.5, 1.2])
+        with search_col:
+            search = st.text_input("Search", placeholder="Name or email", key="admin_user_search", label_visibility="collapsed")
+        with create_col:
+            open_create = st.button("＋ Create", use_container_width=True, key="open_create_user")
+
+        if open_create:
+            st.session_state["show_create_user"] = True
+
+        if st.session_state.get("show_create_user", False):
+            with st.container():
+                c1, c2, c3 = st.columns([1.4, 1.8, 1.5])
+                with c1:
+                    nu_name = st.text_input("Full Name", key="nu_name")
+                with c2:
+                    nu_email = st.text_input("Email", key="nu_email")
+                with c3:
+                    nu_pass = st.text_input("Temporary Password", type="password", key="nu_pass")
+
+                c4, c5, c6 = st.columns([1.5, 1, 3])
+                with c4:
+                    nu_admin = st.checkbox("Administrator", key="nu_admin")
+                with c5:
+                    if st.button("Create", use_container_width=True, key="btn_create_user"):
+                        if nu_email and nu_pass:
+                            cr = api("post", "/admin/users", json={
+                                "email": nu_email,
+                                "password": nu_pass,
+                                "full_name": nu_name,
+                                "is_admin": nu_admin,
+                            })
+                            if cr and cr.status_code == 201:
+                                st.session_state["show_create_user"] = False
+                                st.success("User created.")
+                                st.rerun()
+                            else:
+                                msg = cr.json().get("detail", "Could not create user") if cr else "Connection error"
+                                st.error(msg)
+                        else:
+                            st.warning("Email and password required.")
+                with c6:
+                    if st.button("Cancel", use_container_width=True, key="cancel_create_user"):
+                        st.session_state["show_create_user"] = False
+                        st.rerun()
+
+        term = (search or "").strip().lower()
+        filtered = [u for u in users if term in (u["email"] or "").lower()
+                    or term in (u["full_name"] or "").lower()]
+
+        st.markdown("<div class='user-table-header'>USER &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ROLE &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; STATUS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ACTION</div>", unsafe_allow_html=True)
+
+        if not filtered:
+            st.info("No users found.")
+        else:
+            for u in filtered:
+                name = u["full_name"] or u["email"]
+                role = "Administrator" if u["is_admin"] else "User"
+                status = "Active" if u["is_active"] else "Disabled"
+                role_class = "role-admin" if u["is_admin"] else "role-user"
+                status_class = "status-active" if u["is_active"] else "status-disabled"
+
+                col_name, col_role, col_status, col_action = st.columns([3.8, 1.3, 1.3, 1.2])
+                with col_name:
+                    st.markdown(
+                        f"<div class='directory-name'>{name}</div><div class='directory-email'>{u['email']} · ID #{u['id']}</div>",
+                        unsafe_allow_html=True,
+                    )
+                with col_role:
+                    st.markdown(f"<span class='{role_class} role-pill'>{role}</span>", unsafe_allow_html=True)
+                with col_status:
+                    st.markdown(f"<span class='{status_class} status-pill'>● {status}</span>", unsafe_allow_html=True)
+                with col_action:
+                    action = "Disable" if u["is_active"] else "Enable"
+                    if st.button(action, use_container_width=True, key=f"toggle_user_{u['id']}"):
                         tr = api("patch", f"/admin/users/{u['id']}/toggle")
                         if tr and tr.ok:
                             st.rerun()
-                st.divider()
+                        else:
+                            st.error("Status update failed.")
+                st.markdown("<div class='directory-divider'></div>", unsafe_allow_html=True)
 
 
 # ══════════════════════════════════════════════════════════════════════════════

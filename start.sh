@@ -4,8 +4,8 @@
 #  Run from the project root: chmod +x start.sh && ./start.sh
 # ──────────────────────────────────────────────
 
-echo "Starting Kurexa API (FastAPI) on port 8000..."
-uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload &
+echo "Starting Kurexa API (FastAPI) on port 8080..."
+uvicorn api.main:app --host 127.0.0.1 --port 8080 --reload &
 API_PID=$!
 
 sleep 2
@@ -16,9 +16,9 @@ UI_PID=$!
 
 echo ""
 echo "✅  Kurexa is running!"
-echo "   API:  http://127.0.0.1:8000"
+echo "   API:  http://127.0.0.1:8080"
 echo "   UI:   http://localhost:8501"
-echo "   Docs: http://127.0.0.1:8000/docs"
+echo "   Docs: http://127.0.0.1:8080/docs"
 echo ""
 echo "Press Ctrl+C to stop both servers."
 

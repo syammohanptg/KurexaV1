@@ -1,6 +1,6 @@
 # 🩺 Kurexa Assistant — README
 
-AI-powered symptom analysis with a Streamlit UI, FastAPI backend, SQL Server storage, and GPT-based reasoning.
+AI-powered symptom analysis with a Streamlit UI, FastAPI backend, MySQL 8 storage, and GPT-based reasoning.
 
 **What's in this README**
 - **Architecture diagram** (Mermaid)
@@ -30,7 +30,7 @@ AI-powered symptom analysis with a Streamlit UI, FastAPI backend, SQL Server sto
 flowchart LR
     User["User (browser/streamlit)"] -->|interacts| UI["Streamlit UI (ui/app.py)"]
     UI -->|"HTTP (JSON)"| API["FastAPI (api/main.py)"]
-    API -->|SQLAlchemy| DB[("SQL Server")]
+    API -->|SQLAlchemy| DB[("MySQL 8")]
     API -->|"HTTP (OpenAI)"| OpenAI[OpenAI API]
     API -->|"HTTP (Places)"| GooglePlaces[Google Places API]
     style User fill:#f3f4f6,stroke:#111827
@@ -141,7 +141,7 @@ See schema and init logic in `db/models.py`.
 
 - Frontend: Streamlit (`ui/app.py`) — user flows, login/register, admin panel, rendering results.
 - Backend: FastAPI (`api/main.py`) — REST endpoints, JWT auth, prompt construction, persistence.
-- DB: SQL Server (via SQLAlchemy) — models and `init_db()` seed logic in `db/models.py`.
+- DB: MySQL 8 (`kurexa` schema, PyMySQL/SQLAlchemy) — models and `init_db()` seed logic in `db/models.py`.
 - GPT/LLM: OpenAI API called from backend (`call_openai()`), model configured in `config.py`.
 - Optional: Google Places API for nearby doctors.
 
@@ -155,8 +155,9 @@ See schema and init logic in `db/models.py`.
 **Run / Dev instructions**
 
 1. Update `config.py` (DB connection string, `OPENAI_API_KEY`, and `API_SECRET_KEY`).
-2. Create the SQL Server database `HealthAI` and install ODBC driver if on Windows.
-3. Create & activate a Python venv and install deps:
+2. Set `MYSQL_PASSWORD=admin` (or the password for `root`) and configure optional API keys before starting the app.
+3. Ensure MySQL 8 local instance **MySQL80** is running on `localhost:3306` and that the `kurexa` schema exists.
+4. Create & activate a Python venv and install dependencies:
 
 ```bash
 python -m venv .venv
@@ -165,11 +166,11 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-4. Start the API and UI (two terminals):
+5. Start the API and UI (two terminals):
 
 ```bash
 # Terminal 1 — API
-uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
+uvicorn api.main:app --host 127.0.0.1 --port 8080 --reload
 
 # Terminal 2 — UI
 streamlit run ui/app.py --server.port 8501
@@ -179,11 +180,47 @@ Or use the provided launchers `start.bat` / `start.sh`.
 
 **Useful URLs**
 - Streamlit UI: http://localhost:8501
-- FastAPI OpenAPI: http://127.0.0.1:8000/docs
-- Health: http://127.0.0.1:8000/health
+- FastAPI OpenAPI: http://127.0.0.1:8080/docs
+- Health: http://127.0.0.1:8080/health
 
-**Credentials & defaults**
-- Default seeded admin: `admin@healthai.com` / `Admin@123` (change immediately for production).
+**Environment variables**
+
+Set these in the terminal before starting the application. They override the defaults in `config.py`:
+
+```powershell
+$env:MYSQL_HOST="localhost"
+$env:MYSQL_PORT="3306"
+$env:MYSQL_USER="root"
+$env:MYSQL_PASSWORD="admin"
+$env:MYSQL_DATABASE="kurexa"
+$env:API_HOST="127.0.0.1"
+$env:API_PORT="8080"
+$env:STREAMLIT_PORT="8501"
+$env:API_SECRET_KEY="replace-with-a-long-random-secret"
+$env:OPENAI_API_KEY="your-openai-api-key"
+$env:GOOGLE_PLACES_API_KEY="your-google-places-api-key"
+```
+
+PowerShell example for starting the application:
+
+```powershell
+$env:MYSQL_PASSWORD="admin"
+$env:API_SECRET_KEY="replace-with-a-long-random-secret"
+$env:OPENAI_API_KEY="your-openai-api-key"
+.\.venv\Scripts\Activate.ps1
+.\start.bat
+```
+
+**Original SQL Server migration source**
+
+| Setting | Value |
+|---|---|
+| SQL Server instance | `localhost\\SQLEXPRESS` |
+| Source database | `HealthAI` |
+| Authentication | Windows trusted connection |
+| Migration script | `migrate_sql_to_mysql.py` |
+
+Keep database and API passwords out of source control on shared or production systems. For production, use environment variables or a secret manager rather than plaintext values in `config.py` or this README.
 
 **Security & production tips**
 - Do not commit secrets. Prefer environment variables or a secret manager.

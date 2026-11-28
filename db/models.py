@@ -1,6 +1,7 @@
 """
-db/models.py – SQLAlchemy models + table creation helper
+db/models.py – SQLAlchemy models + MySQL table creation helper
 """
+
 from datetime import datetime
 from sqlalchemy import (
     create_engine, Column, Integer, String, Boolean, DateTime,
@@ -105,7 +106,7 @@ DEFAULT_FLAGS = [
 ]
 
 DEFAULT_ADMIN = {
-    "email":     "admin@healthai.com",
+    "email":     "admin@kurexa.com",
     "password":  "Admin@123",
     "full_name": "System Admin",
 }

@@ -1,6 +1,6 @@
 """
 api/main.py – FastAPI application
-Run with:  uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
+Run with:  uvicorn api.main:app --host 127.0.0.1 --port 8080 --reload
 """
 
 import asyncio
@@ -240,11 +240,18 @@ Important rules:
 
 
 async def call_openai(prompt: str) -> dict:
+    api_key = (config.OPENAI_API_KEY or "").strip()
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="OpenAI API key is not configured. Set OPENAI_API_KEY in the environment and restart FastAPI.",
+        )
+
     models = [config.OPENAI_MODEL, "gpt-4o-mini"]
 
     for attempt, model in enumerate(models):
         headers = {
-            "Authorization": f"Bearer {config.OPENAI_API_KEY}",
+            "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         }
         body = {
