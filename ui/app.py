@@ -748,26 +748,21 @@ def render_check():
                       for f in enabled if f != "history_tracking"])
     st.markdown(f"<div class='feature-strip'><span style='color:#64748b;font-size:12px'>Enabled:</span>{pills}</div>", unsafe_allow_html=True)
 
-    col1, col2 = st.columns([2, 1])
-    with col1:
-        symptoms = st.text_area(
-            "Describe your symptoms",
-            height=140,
-            placeholder="e.g. I have had a headache for 2 days, mild fever around 99°F, sore throat, and feeling tired...",
-            key="symptoms_input",
-        )
-    with col2:
-        st.markdown("**📍 Location** *(optional, for nearby doctors)*")
-        location_name = st.text_input("City / Area", placeholder="e.g. Bengaluru, KA", key="loc_name")
-        col_lat, col_lng = st.columns(2)
-        with col_lat:
-            lat = st.number_input("Latitude",  value=0.0, format="%.4f", key="lat")
-        with col_lng:
-            lng = st.number_input("Longitude", value=0.0, format="%.4f", key="lng")
+    symptoms = st.text_area(
+        "Describe your symptoms",
+        height=140,
+        placeholder="e.g. I have had a headache for 2 days, mild fever around 99°F, sore throat, and feeling tired...",
+        key="symptoms_input",
+    )
 
     st.markdown("<div style='margin-top:2px'></div>", unsafe_allow_html=True)
-    col1, col2 = st.columns([2.15, 1])
-    with col1:
+    # Location payload fields are retained here for later integration:
+    # "location_name": location_name,
+    # "latitude": lat if lat != 0.0 else None,
+    # "longitude": lng if lng != 0.0 else None,
+
+    action_col = st.columns([1])[0]
+    with action_col:
         if st.button("🔍 Analyze Symptoms", key="btn_analyze"):
             if not symptoms.strip():
                 st.warning("Please describe your symptoms first.")
@@ -775,9 +770,6 @@ def render_check():
                 with st.spinner("🤖 Consulting AI health model..."):
                     payload = {
                         "symptoms": symptoms,
-                        "location_name": location_name,
-                        "latitude":  lat if lat != 0.0 else None,
-                        "longitude": lng if lng != 0.0 else None,
                     }
                     r = api("post", "/symptom-check", json=payload)
                     if r and r.status_code == 200:
