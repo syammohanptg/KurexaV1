@@ -27,18 +27,107 @@ AI-powered symptom analysis with a Streamlit UI, FastAPI backend, MySQL 8 storag
 **Architecture**
 
 ```mermaid
-flowchart LR
-    User["User (browser/streamlit)"] -->|interacts| UI["Streamlit UI (ui/app.py)"]
-    UI -->|"HTTP (JSON)"| API["FastAPI (api/main.py)"]
-    API -->|SQLAlchemy| DB[("MySQL 8")]
-    API -->|"HTTP (OpenAI)"| OpenAI[OpenAI API]
-    API -->|"HTTP (Places)"| GooglePlaces[Google Places API]
-    style User fill:#f3f4f6,stroke:#111827
-    style UI fill:#e6f4ff,stroke:#0369a1
-    style API fill:#fff7ed,stroke:#b45309
-    style DB fill:#ecfccb,stroke:#15803d
-    style OpenAI fill:#fce7f3,stroke:#be185d
+flowchart TB
+    subgraph CLIENT["Presentation Layer"]
+        Browser["Web Browser"]
+        Streamlit["Streamlit UI<br/>ui/app.py"]
+    end
+
+    subgraph APPLICATION["Application Layer"]
+        FastAPI["FastAPI REST API<br/>api/main.py"]
+        Auth["JWT Authentication"]
+        Prompt["Prompt & Feature Builder"]
+        SymptomService["Symptom Analysis Service"]
+        AdminService["User & Feature Administration"]
+    end
+
+    subgraph DATA["Data Layer"]
+        SQLAlchemy["SQLAlchemy ORM"]
+        MySQL[("MySQL 8<br/>Schema: kurexa")]
+        Tables[("users · feature_flags<br/>symptom_checks · diagnosed_conditions<br/>home_remedies · doctor_recommendations")]
+    end
+
+    subgraph EXTERNAL["External Services"]
+        OpenAI["OpenAI Chat Completions API"]
+        Places["Google Places API<br/>Optional"]
+    end
+
+    Browser -->|HTTPS / browser session| Streamlit
+    Streamlit -->|HTTP JSON + Bearer JWT| FastAPI
+    FastAPI --> Auth
+    FastAPI --> Prompt
+    FastAPI --> SymptomService
+    FastAPI --> AdminService
+
+    Prompt --> SymptomService
+    SymptomService -->|Constructed prompt| OpenAI
+    OpenAI -->|JSON symptom analysis| SymptomService
+    SymptomService -->|Optional nearby-doctor lookup| Places
+
+    Auth --> SQLAlchemy
+    SymptomService --> SQLAlchemy
+    AdminService --> SQLAlchemy
+    SQLAlchemy --> MySQL
+    MySQL --- Tables
+
+    style CLIENT fill:#eef6ff,stroke:#3b82f6
+    style APPLICATION fill:#fff7ed,stroke:#f59e0b
+    style DATA fill:#ecfccb,stroke:#22c55e
+    style EXTERNAL fill:#fdf2f8,stroke:#d946ef
 ```
+
+**Data-flow diagram**
+
+```mermaid
+flowchart LR
+    User(["End User / Administrator"])
+
+    subgraph P1["Processes"]
+        AuthProcess["1.0 Authenticate<br/>Register / Login"]
+        SymptomProcess["2.0 Analyze Symptoms"]
+        HistoryProcess["3.0 Retrieve History"]
+        AdminProcess["4.0 Manage Users & Features"]
+    end
+
+    subgraph D1["Data Stores"]
+        Users[("D1: users")]
+        Features[("D2: feature_flags")]
+        Checks[("D3: symptom_checks")]
+        Children[("D4: diagnosed_conditions<br/>D5: home_remedies<br/>D6: doctor_recommendations")]
+    end
+
+    OpenAI2["OpenAI API"]
+    Places2["Google Places API"]
+
+    User -->|Credentials / profile| AuthProcess
+    AuthProcess -->|Validated credentials / JWT| User
+    AuthProcess <-->|Read / create users| Users
+
+    User -->|Symptoms and optional enabled features| SymptomProcess
+    Features -->|Enabled feature configuration| SymptomProcess
+    SymptomProcess -->|AI prompt| OpenAI2
+    OpenAI2 -->|Structured JSON response| SymptomProcess
+    SymptomProcess -->|Optional specialist lookup| Places2
+    Places2 -->|Nearby doctor data| SymptomProcess
+    SymptomProcess -->|Save symptoms, risk and result| Checks
+    SymptomProcess -->|Save conditions, remedies and doctors| Children
+    SymptomProcess -->|Analysis response| User
+
+    User -->|History request| HistoryProcess
+    Checks -->|Symptom summaries| HistoryProcess
+    Children -->|Related analysis details| HistoryProcess
+    HistoryProcess -->|History and detail response| User
+
+    User -->|Feature or user changes| AdminProcess
+    AdminProcess <-->|Create, update or disable users| Users
+    AdminProcess <-->|Enable or disable features| Features
+    AdminProcess -->|Administration response| User
+
+    style P1 fill:#fff7ed,stroke:#f59e0b
+    style D1 fill:#ecfccb,stroke:#22c55e
+```
+
+**Sequence diagram**
 
 ```mermaid
 sequenceDiagram
@@ -46,15 +135,18 @@ sequenceDiagram
     participant S as Streamlit UI
     participant A as FastAPI
     participant G as OpenAI
-    participant D as SQL DB
+    participant D as MySQL
 
     U->>S: Submit symptoms / login
     S->>A: POST /symptom-check (Bearer token)
-    A->>G: Call OpenAI with constructed prompt
-    G-->>A: JSON response
-    A->>D: Persist SymptomCheck + children
-    A-->>S: Return result JSON
-    S-->>U: Render results / history
+    A->>D: Validate user and enabled features
+    D-->>A: User and feature data
+    A->>G: Send feature-controlled JSON prompt
+    G-->>A: JSON symptom-analysis response
+    A->>D: Persist SymptomCheck and child records
+    D-->>A: Check and related-record IDs
+    A-->>S: Structured analysis JSON
+    S-->>U: Render conditions, remedies and doctors
 ```
 
 **User roles & features**
