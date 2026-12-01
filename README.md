@@ -197,12 +197,15 @@ Authentication: OAuth2 password flow with JWT. Obtain token from `/auth/login` u
         ```json
         {
             "symptoms": "I have a sore throat and mild fever",
+            "symptom_duration_days": 3,
+            "previous_health_issues": "High blood pressure",
             "latitude": 12.9716,
             "longitude": 77.5946,
             "location_name": "Bengaluru"
         }
         ```
-    - Behavior: Server constructs a prompt (features determine schema), calls OpenAI, persists a `SymptomCheck` and related `DiagnosedCondition` / `HomeRemedy` / `DoctorRecommendation` rows, and returns:
+    - `symptom_duration_days` and `previous_health_issues` are optional for API clients; the UI asks for both and allows users to report no previous issues.
+    - Behavior: Server includes symptom duration and prior health issues in the AI prompt, saves them with the symptom report, persists related `DiagnosedCondition` / `HomeRemedy` / `DoctorRecommendation` rows, and returns:
         ```json
         {
             "check_id": 123,
@@ -240,9 +243,9 @@ See schema and init logic in `db/models.py`.
 **Interaction flow (quick)**
 1. User signs in/registers via Streamlit UI which calls `/auth/login` or `/auth/register`.
 2. After signing in, the user completes a required questionnaire with their full name, age, gender, and date of birth.
-3. User submits symptoms → UI POSTs `/symptom-check` with Bearer token.
-4. Backend builds a controlled JSON schema prompt (features decide fields), calls OpenAI.
-5. Backend receives JSON-only reply, persists check + associated rows, returns structured result.
+3. User enters symptoms, duration in days, and previous health issues (or indicates none).
+4. UI POSTs `/symptom-check` with Bearer token; the backend includes those details in the AI prompt.
+5. Backend receives JSON-only reply, saves the reported details with the check, and returns structured results.
 6. UI shows conditions, remedies, risk badge, and nearby doctors (if available).
 
 The questionnaire answers are held in the Streamlit session only and are not saved to the user account.

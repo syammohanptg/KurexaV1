@@ -837,6 +837,30 @@ def render_check():
         placeholder="e.g. I have had a headache for 2 days, mild fever around 99°F, sore throat, and feeling tired...",
         key="symptoms_input",
     )
+    duration_text = st.text_input(
+        "How many days have you had these symptoms?",
+        placeholder="Enter 0 if they started today (for example, 3)",
+        key="symptom_duration_days",
+    )
+    no_previous_health_issues = st.checkbox(
+        "I have no previous health issues",
+        key="no_previous_health_issues",
+    )
+    previous_health_issues = st.text_area(
+        "Previous health issues",
+        height=110,
+        placeholder=(
+            "Describe any relevant diagnoses, such as high blood pressure, "
+            "diabetes, or heart conditions."
+        ),
+        key="previous_health_issues",
+        disabled=no_previous_health_issues,
+        max_chars=5000,
+    )
+    st.caption(
+        "Your symptom details and health history are sent to the configured AI service "
+        "and saved with this symptom check."
+    )
 
     st.markdown("<div style='margin-top:2px'></div>", unsafe_allow_html=True)
     # Location payload fields are retained here for later integration:
@@ -850,17 +874,34 @@ def render_check():
             if not symptoms.strip():
                 st.warning("Please describe your symptoms first.")
             else:
-                with st.spinner("🤖 Consulting AI health model..."):
-                    payload = {
-                        "symptoms": symptoms,
-                    }
-                    r = api("post", "/symptom-check", json=payload)
-                    if r and r.status_code == 200:
-                        st.session_state.result = r.json()
-                        st.success("✅ Analysis complete!")
+                try:
+                    duration_days = int(duration_text.strip())
+                    if not 0 <= duration_days <= 36500:
+                        raise ValueError
+                except ValueError:
+                    st.warning("Enter symptom duration as a whole number from 0 to 36500 days.")
+                else:
+                    health_history = (
+                        "None reported"
+                        if no_previous_health_issues
+                        else previous_health_issues.strip()
+                    )
+                    if not health_history:
+                        st.warning("Describe previous health issues or select the no-issues option.")
                     else:
-                        msg = r.json().get("detail", "Analysis failed") if r else "Connection error"
-                        st.error(f"❌ {msg}")
+                        with st.spinner("🤖 Consulting AI health model..."):
+                            payload = {
+                                "symptoms": symptoms.strip(),
+                                "symptom_duration_days": duration_days,
+                                "previous_health_issues": health_history,
+                            }
+                            r = api("post", "/symptom-check", json=payload)
+                            if r and r.status_code == 200:
+                                st.session_state.result = r.json()
+                                st.success("✅ Analysis complete!")
+                            else:
+                                msg = r.json().get("detail", "Analysis failed") if r else "Connection error"
+                                st.error(f"❌ {msg}")
 
     if st.session_state.result:
         st.markdown("<div class='divider'></div>", unsafe_allow_html=True)

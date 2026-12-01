@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import JWTError, jwt
 import bcrypt
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
 
@@ -98,6 +98,8 @@ class TokenResponse(BaseModel):
 
 class SymptomRequest(BaseModel):
     symptoms: str
+    symptom_duration_days: Optional[int] = Field(default=None, ge=0, le=36500)
+    previous_health_issues: Optional[str] = Field(default=None, max_length=5000)
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     location_name: Optional[str] = ""
@@ -191,7 +193,13 @@ def get_enabled_features(db: Session) -> List[str]:
     return [f.feature_key for f in db.query(FeatureFlag).filter_by(is_enabled=True).all()]
 
 
-def build_prompt(symptoms: str, location: str, features: List[str]) -> str:
+def build_prompt(
+    symptoms: str,
+    duration_days: Optional[int],
+    previous_health_issues: Optional[str],
+    location: str,
+    features: List[str],
+) -> str:
     sections = []
 
     if "possible_conditions" in features:
@@ -223,16 +231,22 @@ def build_prompt(symptoms: str, location: str, features: List[str]) -> str:
 
     schema = "{\n  " + ",\n  ".join(sections) + "\n}"
 
-    return f"""You are a medical AI assistant. A user reports the following symptoms:
+    duration = f"{duration_days} day(s)" if duration_days is not None else "Not provided"
+    health_history = (previous_health_issues or "").strip() or "Not provided"
+
+    return f"""You are a medical AI assistant. A user reports the following:
 
 SYMPTOMS: {symptoms}
+DURATION: {duration}
+PREVIOUS HEALTH ISSUES: {health_history}
 LOCATION: {location or "Not specified"}
 
-Based ONLY on the reported symptoms, respond with a JSON object matching this exact schema:
+Based only on the user-provided symptoms, duration, and previous health issues, respond with a JSON object matching this exact schema:
 {schema}
 
 Important rules:
 - Be medically accurate but conservative.
+- Treat previous health issues as user-reported information, not independently verified facts.
 - Never replace professional medical advice.
 - Respond ONLY with valid JSON, no markdown, no explanations outside JSON.
 - If a field is not requested in the schema, do not include it.
@@ -337,13 +351,25 @@ async def symptom_check(req: SymptomRequest,
     location_str = req.location_name or (
         f"{req.latitude},{req.longitude}" if req.latitude else "Unknown"
     )
-    prompt  = build_prompt(req.symptoms, location_str, features)
+    prompt = build_prompt(
+        req.symptoms,
+        req.symptom_duration_days,
+        req.previous_health_issues,
+        location_str,
+        features,
+    )
     gpt_raw = await call_openai(prompt)
 
     # ── Persist to DB ──────────────────────────────────────────────────────────
+    reported_symptoms = req.symptoms
+    if req.symptom_duration_days is not None:
+        reported_symptoms += f"\n\nDuration: {req.symptom_duration_days} day(s)"
+    if req.previous_health_issues:
+        reported_symptoms += f"\n\nPrevious health issues: {req.previous_health_issues.strip()}"
+
     check = SymptomCheck(
         user_id=current_user.id,
-        symptoms=req.symptoms,
+        symptoms=reported_symptoms,
         location=location_str,
         raw_result=json.dumps(gpt_raw),
         risk_level=gpt_raw.get("risk_level"),
