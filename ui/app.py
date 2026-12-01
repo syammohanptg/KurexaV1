@@ -9,6 +9,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import streamlit as st
 import requests
 import json
+import html
+import math
 from datetime import date, datetime
 
 import config
@@ -707,6 +709,81 @@ def risk_card(level: str, explanation: str):
     """, unsafe_allow_html=True)
 
 
+def render_condition_pie(conditions: list):
+    palette = ["#A7C7E7", "#A8D5BA", "#F6D186", "#F2A7A0", "#C9B6E4"]
+    chart_items = []
+    for index, condition in enumerate(conditions):
+        try:
+            percentage = float(condition.get("probability", 0))
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(percentage) or not 0 < percentage <= 100:
+            continue
+        chart_items.append({
+            "name": str(condition.get("name") or "Unknown"),
+            "percentage": percentage,
+            "label": f"{percentage:g}%",
+            "color": palette[index % len(palette)],
+        })
+
+    if not chart_items:
+        st.info("No valid condition percentages were returned for a chart.")
+        return {}
+
+    center_x, center_y, radius = 150, 135, 105
+    total = sum(item["percentage"] for item in chart_items)
+    svg_parts = [
+        '<svg viewBox="0 0 300 270" role="img" aria-label="Possible conditions pie chart" '
+        'style="display:block;width:100%;max-width:380px;height:auto;margin:auto">'
+    ]
+
+    if len(chart_items) == 1:
+        item = chart_items[0]
+        svg_parts.append(
+            f'<circle cx="{center_x}" cy="{center_y}" r="{radius}" fill="{item["color"]}">'
+            f'<title>{html.escape(item["name"])}: {item["label"]}</title></circle>'
+        )
+        svg_parts.append(
+            f'<text x="{center_x}" y="{center_y}" text-anchor="middle" dominant-baseline="central" '
+            f'fill="black" font-size="16" font-weight="700">{item["label"]}</text>'
+        )
+    else:
+        start_angle = -math.pi / 2
+        for item in chart_items:
+            sweep = 2 * math.pi * item["percentage"] / total
+            end_angle = start_angle + sweep
+            start_x = center_x + radius * math.cos(start_angle)
+            start_y = center_y + radius * math.sin(start_angle)
+            end_x = center_x + radius * math.cos(end_angle)
+            end_y = center_y + radius * math.sin(end_angle)
+            large_arc = 1 if sweep > math.pi else 0
+            svg_parts.append(
+                f'<path d="M {center_x} {center_y} L {start_x:.3f} {start_y:.3f} '
+                f'A {radius} {radius} 0 {large_arc} 1 {end_x:.3f} {end_y:.3f} Z" '
+                f'fill="{item["color"]}">'
+                f'<title>{html.escape(item["name"])}: {item["label"]}</title></path>'
+            )
+            mid_angle = start_angle + sweep / 2
+            label_radius = radius * 0.58
+            label_x = center_x + label_radius * math.cos(mid_angle)
+            label_y = center_y + label_radius * math.sin(mid_angle)
+            font_size = 12 if sweep < 0.7 else 15
+            svg_parts.append(
+                f'<text x="{label_x:.3f}" y="{label_y:.3f}" text-anchor="middle" '
+                f'dominant-baseline="central" fill="black" font-size="{font_size}" '
+                f'font-weight="700">{item["label"]}</text>'
+            )
+            start_angle = end_angle
+
+    svg_parts.append("</svg>")
+    st.markdown("".join(svg_parts), unsafe_allow_html=True)
+    st.caption(
+        "Each colored slice is labeled with that condition's reported estimate. "
+        "Slice sizes are normalized for display; estimates may overlap and need not total 100%."
+    )
+    return [palette[index % len(palette)] for index in range(len(conditions))]
+
+
 def render_result(data: dict):
     result   = data.get("result", {})
     features = data.get("features", [])
@@ -732,12 +809,15 @@ def render_result(data: dict):
         with col_l:
             st.markdown("<div class='card card-accent-blue'>", unsafe_allow_html=True)
             st.markdown("<div class='section-header'>🧬 Possible Conditions</div>", unsafe_allow_html=True)
-            for cond in result["possible_conditions"]:
+            condition_colors = render_condition_pie(result["possible_conditions"])
+            for index, cond in enumerate(result["possible_conditions"]):
                 prob = cond.get("probability", 0)
+                condition_name = str(cond.get("name") or "Unknown")
+                condition_color = condition_colors[index]
                 st.markdown(f"""
                 <div style='margin-top:14px'>
                     <div style='display:flex; justify-content:space-between; align-items:center'>
-                        <b style='color:#e2e8f0'>{cond.get('name','')}</b>
+                        <b style='color:#e2e8f0'><span style='color:{condition_color}'>●</span> {html.escape(condition_name)}</b>
                         {sev_badge(cond.get('severity'))}
                     </div>
                     <div style='color:#94a3b8; font-size:13px; margin:4px 0'>{cond.get('description','')}</div>

@@ -246,7 +246,7 @@ See schema and init logic in `db/models.py`.
 3. User enters symptoms, duration in days, and previous health issues (or indicates none).
 4. UI POSTs `/symptom-check` with Bearer token; the backend includes those details in the AI prompt.
 5. Backend receives JSON-only reply, saves the reported details with the check, and returns structured results.
-6. UI shows conditions, remedies, risk badge, and nearby doctors (if available).
+6. UI shows a pie chart with a distinct color for each possible condition and its reported percentage centered in the slice, alongside remedies, risk badge, and nearby doctors (if available). Slice sizes are normalized for display; model estimates may overlap and need not total 100%.
 
 The questionnaire answers are held in the Streamlit session only and are not saved to the user account.
 
