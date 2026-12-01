@@ -239,10 +239,13 @@ See schema and init logic in `db/models.py`.
 
 **Interaction flow (quick)**
 1. User signs in/registers via Streamlit UI which calls `/auth/login` or `/auth/register`.
-2. User submits symptoms → UI POSTs `/symptom-check` with Bearer token.
-3. Backend builds a controlled JSON schema prompt (features decide fields), calls OpenAI.
-4. Backend receives JSON-only reply, persists check + associated rows, returns structured result.
-5. UI shows conditions, remedies, risk badge, and nearby doctors (if available).
+2. After signing in, the user completes a required questionnaire with their full name, age, gender, and date of birth.
+3. User submits symptoms → UI POSTs `/symptom-check` with Bearer token.
+4. Backend builds a controlled JSON schema prompt (features decide fields), calls OpenAI.
+5. Backend receives JSON-only reply, persists check + associated rows, returns structured result.
+6. UI shows conditions, remedies, risk badge, and nearby doctors (if available).
+
+The questionnaire answers are held in the Streamlit session only and are not saved to the user account.
 
 **Run / Dev instructions**
 

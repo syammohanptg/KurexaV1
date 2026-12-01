@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import streamlit as st
 import requests
 import json
-from datetime import datetime
+from datetime import date, datetime
 
 import config
 
@@ -461,6 +461,7 @@ def init_session():
     for k, v in {
         "token": None, "is_admin": False, "full_name": "",
         "user_id": None, "page": "login", "result": None,
+        "profile_completed": False, "patient_profile": None,
     }.items():
         if k not in st.session_state:
             st.session_state[k] = v
@@ -512,24 +513,33 @@ with st.sidebar:
         </div>
         """, unsafe_allow_html=True)
 
-        st.divider()
-        nav_options = ["🔍 Symptom Check", "📋 My History"]
-        if st.session_state.is_admin:
-            nav_options.append("⚙️ Admin Panel")
+        if st.session_state.profile_completed:
+            st.divider()
+            nav_options = ["🔍 Symptom Check", "📋 My History"]
+            if st.session_state.is_admin:
+                nav_options.append("⚙️ Admin Panel")
 
-        for opt in nav_options:
-            key = opt.split()[-1].lower().replace("panel", "admin").replace("check", "check").replace("history", "history")
-            is_active = st.session_state.page == key
-            if is_active:
-                st.markdown("<span class='active-nav-marker'></span>", unsafe_allow_html=True)
-            if st.button(opt, key=f"nav_{key}", type="primary" if is_active else "secondary"):
-                st.session_state.page = key
-                st.session_state.result = None
+            for opt in nav_options:
+                key = opt.split()[-1].lower().replace("panel", "admin").replace("check", "check").replace("history", "history")
+                is_active = st.session_state.page == key
+                if is_active:
+                    st.markdown("<span class='active-nav-marker'></span>", unsafe_allow_html=True)
+                if st.button(opt, key=f"nav_{key}", type="primary" if is_active else "secondary"):
+                    st.session_state.page = key
+                    st.session_state.result = None
+        else:
+            st.caption("Complete the patient questionnaire to continue.")
 
         st.divider()
         if st.button("🚪 Logout"):
             for k in ["token", "is_admin", "full_name", "user_id", "result"]:
-                st.session_state[k] = None if k != "result" else None
+                st.session_state[k] = None
+            st.session_state.profile_completed = False
+            st.session_state.patient_profile = None
+            st.session_state.intake_full_name = ""
+            st.session_state.intake_age = ""
+            st.session_state.intake_gender = ""
+            st.session_state.intake_dob = None
             st.session_state.page = "login"
             st.rerun()
     else:
@@ -567,7 +577,13 @@ def render_login():
                         st.session_state.is_admin  = d["is_admin"]
                         st.session_state.full_name = d["full_name"]
                         st.session_state.user_id   = d["user_id"]
-                        st.session_state.page      = "check"
+                        st.session_state.profile_completed = False
+                        st.session_state.patient_profile = None
+                        st.session_state.intake_full_name = d["full_name"]
+                        st.session_state.intake_age = ""
+                        st.session_state.intake_gender = ""
+                        st.session_state.intake_dob = None
+                        st.session_state.page      = "intake"
                         st.rerun()
                     else:
                         msg = r.json().get("detail", "Login failed") if r else "Connection error"
@@ -593,6 +609,73 @@ def render_login():
             Default admin: admin@kurexa.com / Admin@123
         </div>
         """, unsafe_allow_html=True)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  PAGE: PATIENT QUESTIONNAIRE
+# ══════════════════════════════════════════════════════════════════════════════
+def render_intake():
+    st.markdown("""
+    <div class='page-header'>
+        <div>
+            <h1>Before we begin</h1>
+            <p>Please complete a few details before describing your symptoms</p>
+        </div>
+        <div style='font-size:28px'>📝</div>
+    </div>
+    """, unsafe_allow_html=True)
+    st.caption("These details are kept only in this browser session; they are not saved to your account.")
+
+    with st.form("patient_intake_form"):
+        full_name = st.text_input("Full name", key="intake_full_name")
+        age_text = st.text_input("Age", placeholder="Enter your age in years", key="intake_age")
+        gender = st.text_input(
+            "Gender",
+            placeholder="Enter your gender, or write 'Prefer not to say'",
+            key="intake_gender",
+        )
+        dob = st.date_input(
+            "Date of birth",
+            value=None,
+            min_value=date(1900, 1, 1),
+            max_value=date.today(),
+            key="intake_dob",
+        )
+        submitted = st.form_submit_button("Continue to symptom check", type="primary")
+
+    if not submitted:
+        return
+
+    errors = []
+    if not full_name.strip():
+        errors.append("Enter your full name.")
+    try:
+        age = int(age_text.strip())
+        if not 0 <= age <= 120:
+            errors.append("Enter an age between 0 and 120.")
+    except ValueError:
+        age = None
+        errors.append("Enter your age as a whole number.")
+    if not gender.strip():
+        errors.append("Enter your gender or choose not to say.")
+    if dob is None:
+        errors.append("Enter your date of birth.")
+
+    if errors:
+        for error in errors:
+            st.error(error)
+        return
+
+    st.session_state.full_name = full_name.strip()
+    st.session_state.patient_profile = {
+        "full_name": full_name.strip(),
+        "age": age,
+        "gender": gender.strip(),
+        "date_of_birth": dob.isoformat(),
+    }
+    st.session_state.profile_completed = True
+    st.session_state.page = "check"
+    st.rerun()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1002,6 +1085,8 @@ def render_admin():
 # ══════════════════════════════════════════════════════════════════════════════
 if not st.session_state.token:
     render_login()
+elif not st.session_state.profile_completed:
+    render_intake()
 elif st.session_state.page == "check":
     render_check()
 elif st.session_state.page == "history":
