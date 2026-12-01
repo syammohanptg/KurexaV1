@@ -80,6 +80,24 @@ section[data-testid="stMain"] [data-testid="stMarkdownContainer"] p {
     margin-bottom: 0.25rem;
 }
 
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] *,
+[data-testid="stCheckbox"] label,
+[data-testid="stCheckbox"] label *,
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] *,
+.stCaption,
+.stCaption *,
+[data-testid="stMarkdownContainer"] h3,
+[data-testid="stMarkdownContainer"] h3 *,
+[data-testid="stMarkdownContainer"] h4,
+[data-testid="stMarkdownContainer"] h4 * {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+}
+
 .stTabs [data-baseweb="tab-list"] {
     min-height: 38px;
     padding: 2px;
@@ -212,6 +230,13 @@ textarea {
     border: 1px solid #3b4270 !important;
     color: #e8eaf0 !important;
     border-radius: 12px !important;
+}
+
+textarea::placeholder {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
 }
 
 /* ── Tabs ── */
@@ -923,7 +948,7 @@ def render_check():
         key="symptom_duration_days",
     )
     no_previous_health_issues = st.checkbox(
-        "I have no previous health issues",
+        "i dont have previous health issues",
         key="no_previous_health_issues",
     )
     previous_health_issues = st.text_area(
