@@ -4,7 +4,7 @@ db/models.py – SQLAlchemy models + MySQL table creation helper
 
 from sqlalchemy import (
     create_engine, Column, Integer, String, Boolean, DateTime,
-    Text, Float, ForeignKey, JSON, Date, inspect, text, func
+    Text, Float, ForeignKey, JSON, Date, event, inspect, text, func
 )
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
@@ -170,8 +170,19 @@ def _migrate_timestamp_defaults(engine):
             ))
 
 
+def _set_mysql_timezone(dbapi_connection, *_):
+    cursor = dbapi_connection.cursor()
+    try:
+        cursor.execute("SET time_zone = '+05:30'")
+    finally:
+        cursor.close()
+
+
 def init_db(database_url: str):
     engine = create_engine(database_url, echo=False)
+    if engine.dialect.name == "mysql":
+        event.listen(engine, "connect", _set_mysql_timezone)
+
     Base.metadata.create_all(bind=engine)
     _migrate_existing_schema(engine)
     _migrate_timestamp_defaults(engine)

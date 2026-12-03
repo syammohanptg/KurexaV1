@@ -11,11 +11,12 @@ import requests
 import json
 import html
 import math
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 import config
 
 API = config.API_BASE_URL
+IST = timezone(timedelta(hours=5, minutes=30))
 
 INTAKE_BASIC_QUESTIONS = {
     "symptom_onset": (
@@ -1367,8 +1368,13 @@ def render_history():
         }.get(risk, "Not analyzed")
 
         top_cond = check["conditions"][0]["name"] if check.get("conditions") else "—"
-        date_str = check["created_at"][:10]
-        time_str = check["created_at"][11:16]
+        created_at = datetime.fromisoformat(check["created_at"])
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=IST)
+        else:
+            created_at = created_at.astimezone(IST)
+        date_str = created_at.strftime("%Y-%m-%d")
+        time_str = created_at.strftime("%H:%M IST")
 
         with st.expander(
             f"**{date_str} {time_str}** — {top_cond}  |  Risk: {risk_badge}"

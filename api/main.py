@@ -8,7 +8,7 @@ import json
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta, date, timezone
 from typing import Optional, List, Dict, Any
 
 import httpx
@@ -47,6 +47,13 @@ class _PwdCtx:
 pwd_ctx = _PwdCtx()
 oauth2   = OAuth2PasswordBearer(tokenUrl="/auth/login")
 JWT_ALGO = "HS256"
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def to_ist(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=IST)
+    return value.astimezone(IST)
 
 
 # ── DB dependency ─────────────────────────────────────────────────────────────
@@ -216,7 +223,7 @@ def list_users(admin=Depends(require_admin), db: Session = Depends(get_db)):
     users = db.query(User).all()
     return [{"id": u.id, "email": u.email, "full_name": u.full_name,
              "is_admin": u.is_admin, "is_active": u.is_active,
-             "created_at": u.created_at.isoformat()} for u in users]
+             "created_at": to_ist(u.created_at).isoformat()} for u in users]
 
 
 @app.post("/admin/users", status_code=201)
@@ -487,7 +494,7 @@ async def symptom_check(req: SymptomRequest,
         "check_id":   check.id,
         "features":   features,
         "result":     gpt_raw,
-        "created_at": check.created_at.isoformat(),
+        "created_at": to_ist(check.created_at).isoformat(),
     }
 
 
@@ -507,7 +514,7 @@ def get_history(current_user: User = Depends(get_current_user),
             "intake_data": c.intake_data or {},
             "location":   c.location,
             "risk_level": c.risk_level,
-            "created_at": c.created_at.isoformat(),
+            "created_at": to_ist(c.created_at).isoformat(),
             "conditions": [
                 {"name": x.name, "probability": x.probability, "severity": x.severity}
                 for x in c.conditions
@@ -529,7 +536,7 @@ def get_history_detail(check_id: int,
         "intake_data": c.intake_data or {},
         "location":   c.location,
         "risk_level": c.risk_level,
-        "created_at": c.created_at.isoformat(),
+        "created_at": to_ist(c.created_at).isoformat(),
         "result":     json.loads(c.raw_result) if c.raw_result else {},
         "conditions": [
             {"name": x.name, "probability": x.probability,
