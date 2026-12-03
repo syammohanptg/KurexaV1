@@ -248,6 +248,8 @@ Notes:
 | `symptom_checks` | One row per submitted check, linked to `users.id` through `user_id`. `intake_data` is a MySQL `JSON` column containing questionnaire answers. `symptoms` stores the free-text summary, `raw_result` stores the analysis response as JSON text, and `risk_level`, `location`, and `created_at` store check metadata. The row is saved before the external analysis request, so submitted answers remain available in history if analysis fails. |
 | `diagnosed_conditions`, `home_remedies`, `doctor_recommendations` | Analysis results linked to `symptom_checks.id`; these rows are added when analysis succeeds. |
 
+`users.created_at`, `symptom_checks.created_at`, and `feature_flags.updated_at` use MySQL `CURRENT_TIMESTAMP` instead of the API host's clock. `feature_flags.updated_at` is also refreshed on ORM updates. These `DATETIME` values follow the MySQL session time zone (the current installation uses the system time zone, India Standard Time); existing database schemas receive the defaults during application startup. Existing timestamp values are not rewritten.
+
 There is **no separate MySQL table for question labels or dropdown options**. Labels and options are defined in `ui/app.py`, and the request shape is declared by `SymptomQuestionnaire` in `api/main.py`. The user's selected values and text responses are stored in `symptom_checks.intake_data`; `/history` and `/history/{check_id}` return that JSON for display. Answers remain in Streamlit session memory while the user moves between the two screens and are sent to the API only when **Analyze Symptoms** is clicked.
 
 The `intake_data` JSON keys and value types are:

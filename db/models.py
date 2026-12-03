@@ -2,10 +2,9 @@
 db/models.py – SQLAlchemy models + MySQL table creation helper
 """
 
-from datetime import datetime
 from sqlalchemy import (
     create_engine, Column, Integer, String, Boolean, DateTime,
-    Text, Float, ForeignKey, JSON, Date, inspect, text
+    Text, Float, ForeignKey, JSON, Date, inspect, text, func
 )
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
@@ -25,7 +24,7 @@ class User(Base):
     date_of_birth = Column(Date)
     is_admin      = Column(Boolean, default=False)
     is_active     = Column(Boolean, default=True)
-    created_at    = Column(DateTime, default=datetime.utcnow)
+    created_at    = Column(DateTime, server_default=func.current_timestamp())
 
     symptom_checks = relationship("SymptomCheck", back_populates="user")
 
@@ -38,7 +37,11 @@ class FeatureFlag(Base):
     feature_key = Column(String(100), unique=True, nullable=False)
     label       = Column(String(255))
     is_enabled  = Column(Boolean, default=True)
-    updated_at  = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at  = Column(
+        DateTime,
+        server_default=func.current_timestamp(),
+        onupdate=func.current_timestamp(),
+    )
 
 
 # ── Symptom Checks (main history table) ──────────────────────────────────────
@@ -52,7 +55,7 @@ class SymptomCheck(Base):
     location    = Column(String(500))
     raw_result  = Column(Text)          # full GPT JSON response
     risk_level  = Column(String(20))    # Low / Moderate / High
-    created_at  = Column(DateTime, default=datetime.utcnow)
+    created_at  = Column(DateTime, server_default=func.current_timestamp())
 
     user        = relationship("User", back_populates="symptom_checks")
     conditions  = relationship("DiagnosedCondition", back_populates="check")
@@ -140,10 +143,38 @@ def _migrate_existing_schema(engine):
                     ))
 
 
+def _migrate_timestamp_defaults(engine):
+    if engine.dialect.name != "mysql":
+        return
+
+    timestamp_columns = (
+        ("users", "created_at"),
+        ("feature_flags", "updated_at"),
+        ("symptom_checks", "created_at"),
+    )
+    for table_name, column_name in timestamp_columns:
+        columns = {
+            column["name"]: column
+            for column in inspect(engine).get_columns(table_name)
+        }
+        column = columns[column_name]
+        if column["default"] is not None:
+            continue
+
+        nullable = "NULL" if column["nullable"] else "NOT NULL"
+        column_type = str(column["type"])
+        with engine.begin() as connection:
+            connection.execute(text(
+                f"ALTER TABLE `{table_name}` MODIFY COLUMN `{column_name}` "
+                f"{column_type} {nullable} DEFAULT CURRENT_TIMESTAMP"
+            ))
+
+
 def init_db(database_url: str):
     engine = create_engine(database_url, echo=False)
     Base.metadata.create_all(bind=engine)
     _migrate_existing_schema(engine)
+    _migrate_timestamp_defaults(engine)
 
     SessionLocal = sessionmaker(bind=engine)
     db = SessionLocal()

@@ -206,7 +206,6 @@ def toggle_feature(key: str, body: FeatureFlagUpdate,
     if not flag:
         raise HTTPException(404, "Feature not found")
     flag.is_enabled = body.is_enabled
-    flag.updated_at = datetime.utcnow()
     db.commit()
     return {"key": key, "enabled": flag.is_enabled}
 
