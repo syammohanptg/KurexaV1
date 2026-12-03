@@ -912,7 +912,7 @@ def render_check():
     <div class='page-header'>
         <div>
             <h1>Symptom Check</h1>
-            <p>Describe your symptoms to receive an AI-assisted overview</p>
+            <p>Describe your symptoms to receive an overview</p>
         </div>
         <div style='font-size:28px'>🔍</div>
     </div>
@@ -963,7 +963,7 @@ def render_check():
         max_chars=5000,
     )
     st.caption(
-        "Your symptom details and health history are sent to the configured AI service "
+        "Your symptom details and health history are sent to the configured service "
         "and saved with this symptom check."
     )
 
@@ -994,7 +994,7 @@ def render_check():
                     if not health_history:
                         st.warning("Describe previous health issues or select the no-issues option.")
                     else:
-                        with st.spinner("🤖 Consulting AI health model..."):
+                        with st.spinner("🤖 Consulting health model..."):
                             payload = {
                                 "symptoms": symptoms.strip(),
                                 "symptom_duration_days": duration_days,
@@ -1098,7 +1098,7 @@ def render_admin():
 
     # ── Feature Flags ──────────────────────────────────────────────────────────
     with tab_feat:
-        st.markdown("### Enable / Disable AI response features")
+        st.markdown("### Enable / Disable response features")
         st.caption("Only enabled features will be included in the GPT prompt and shown to users.")
 
         r = api("get", "/features")
