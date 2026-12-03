@@ -17,6 +17,179 @@ import config
 
 API = config.API_BASE_URL
 
+INTAKE_BASIC_QUESTIONS = {
+    "symptom_onset": (
+        "When did the symptom start?",
+        ["Today", "1–2 days ago", "3–7 days ago", "1–2 weeks ago", "More than 2 weeks ago"],
+    ),
+    "pain_description": (
+        "How would you describe the pain (if applicable)?",
+        ["Dull", "Sharp", "Throbbing", "Burning", "Cramping", "Not applicable"],
+    ),
+    "symptom_locations": (
+        "Where do you experience the symptom?",
+        ["Head", "Chest", "Abdomen", "Back", "Arms", "Legs", "Throat", "Whole body", "Other"],
+    ),
+    "triggers": (
+        "Does anything trigger the symptom?",
+        ["Physical activity", "Eating", "Sleeping", "Stress", "Weather changes", "No known trigger"],
+    ),
+    "relief_factors": (
+        "Does anything make the symptom better?",
+        ["Rest", "Drinking water", "Medication", "Eating", "Nothing helps", "Not applicable"],
+    ),
+    "symptom_trend": (
+        "How is the symptom changing?",
+        ["Improving", "Staying the same", "Getting worse"],
+    ),
+    "taking_medication": (
+        "Are you currently taking any medication?",
+        ["Yes", "No"],
+    ),
+}
+
+SYMPTOM_CATEGORY_QUESTIONS = {
+    "flu_like_symptoms": (
+        "Flu-like symptoms",
+        [
+            "Mild fever (99°F–100.4°F / 37.2°C–38°C)",
+            "High fever (above 100.4°F / 38°C)",
+            "Chills and shivering",
+            "Extreme fatigue or weakness",
+            "Dehydration, excessive thirst, or dry mouth",
+            "Body aches and muscle pain",
+            "Night sweats",
+            "Unexplained weight loss",
+            "Loss of appetite",
+            "None of the above",
+        ],
+    ),
+    "respiratory_ent_symptoms": (
+        "Respiratory & ENT (ear, nose, and throat)",
+        [
+            "Dry cough",
+            "Wet or productive cough (with phlegm)",
+            "Sore or scratchy throat",
+            "Runny or stuffy nose, or sneezing",
+            "Shortness of breath or difficulty breathing",
+            "Wheezing",
+            "Loss of taste or smell",
+            "Earache or ear discharge",
+            "Hoarse voice",
+            "None of the above",
+        ],
+    ),
+    "digestive_symptoms": (
+        "Digestive & gastrointestinal",
+        [
+            "Nausea",
+            "Vomiting",
+            "Diarrhea or loose stools",
+            "Constipation",
+            "Abdominal pain or stomach cramps",
+            "Bloating or gas",
+            "Heartburn or acid reflux",
+            "Difficulty swallowing",
+            "Blood in stool or dark stools",
+            "None of the above",
+        ],
+    ),
+    "neurological_symptoms": (
+        "Neurological & head",
+        [
+            "Mild to moderate headache",
+            "Severe or throbbing headache (migraine)",
+            "Dizziness or lightheadedness",
+            "Vertigo (room-spinning sensation)",
+            "Numbness or tingling in limbs",
+            "Memory loss or confusion",
+            "Blurred or double vision",
+            "Sensitivity to light or sound",
+            "Difficulty sleeping (insomnia)",
+            "None of the above",
+        ],
+    ),
+    "cardiovascular_symptoms": (
+        "Cardiovascular & chest",
+        [
+            "Chest pain or tightness",
+            "Heart palpitations (racing or fluttering heart)",
+            "Swelling in legs, ankles, or feet",
+            "Fainting or near-fainting spells",
+            "Cold hands and feet",
+            "None of the above",
+        ],
+    ),
+    "musculoskeletal_symptoms": (
+        "Musculoskeletal (joints & bones)",
+        [
+            "Lower back pain",
+            "Neck or shoulder stiffness",
+            "Joint pain (knees, wrists, hips, etc.)",
+            "Swollen or red joints",
+            "Muscle cramps or spasms",
+            "Limited range of motion",
+            "None of the above",
+        ],
+    ),
+    "skin_allergy_symptoms": (
+        "Skin, hair & allergies",
+        [
+            "Itchy skin or hives",
+            "Redness or skin rash",
+            "Dry, flaky, or peeling skin",
+            "Swelling of lips, face, or eyes",
+            "New or changing mole or skin spot",
+            "Boils, blisters, or pus-filled bumps",
+            "Excessive hair fall",
+            "None of the above",
+        ],
+    ),
+    "urinary_reproductive_symptoms": (
+        "Urinary & reproductive",
+        [
+            "Pain or burning during urination",
+            "Frequent urination",
+            "Blood in urine",
+            "Lower pelvic or groin pain",
+            "Dark urine or infrequent urination",
+            "Irregular or painful menstruation",
+            "Unusual discharge",
+            "None of the above",
+        ],
+    ),
+    "mental_health_symptoms": (
+        "Mental health & mood",
+        [
+            "Persistent sadness or low mood",
+            "Excessive worry or anxiety",
+            "Panic attacks",
+            "Sudden mood swings",
+            "Lack of motivation or focus",
+            "Chronic stress or burnout",
+            "None of the above",
+        ],
+    ),
+}
+
+INTAKE_TEXT_QUESTIONS = {
+    "allergies": "Do you have any known allergies?",
+    "medical_conditions": "Do you have any existing medical conditions?",
+    "symptom_description": "Describe your symptoms",
+}
+
+
+def default_symptom_answers():
+    multi_select_questions = {"symptom_locations", "triggers", "relief_factors"}
+    answers = {
+        key: [] if key in multi_select_questions else ""
+        for key in INTAKE_BASIC_QUESTIONS
+    }
+    answers.update({key: [] for key in SYMPTOM_CATEGORY_QUESTIONS})
+    answers.update({key: "" for key in INTAKE_TEXT_QUESTIONS})
+    return answers
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 #  PAGE CONFIG & GLOBAL CSS
 # ══════════════════════════════════════════════════════════════════════════════
@@ -489,29 +662,71 @@ def init_session():
         "token": None, "is_admin": False, "full_name": "",
         "user_id": None, "page": "login", "result": None,
         "profile_completed": False, "patient_profile": None,
+        "symptom_step": 1,
     }.items():
         if k not in st.session_state:
             st.session_state[k] = v
+    symptom_answers = default_symptom_answers()
+    saved_answers = st.session_state.get("symptom_answers")
+    if isinstance(saved_answers, dict):
+        symptom_answers.update(saved_answers)
+    multi_select_questions = (
+        {"symptom_locations", "triggers", "relief_factors"}
+        | set(SYMPTOM_CATEGORY_QUESTIONS)
+    )
+    for key in multi_select_questions:
+        if not isinstance(symptom_answers.get(key), list):
+            symptom_answers[key] = []
+    st.session_state.symptom_answers = symptom_answers
 
 init_session()
 
 
 def api(method: str, path: str, **kwargs):
     headers = kwargs.pop("headers", {})
+    timeout = kwargs.pop("timeout", (5, 90))
+    read_timeout = timeout[1] if isinstance(timeout, tuple) else timeout
     if st.session_state.token:
         headers["Authorization"] = f"Bearer {st.session_state.token}"
     try:
-        r = getattr(requests, method)(f"{API}{path}", headers=headers, timeout=90, **kwargs)
+        r = getattr(requests, method)(
+            f"{API}{path}", headers=headers, timeout=timeout, **kwargs
+        )
         return r
-    except requests.exceptions.ConnectionError:
-        st.error("⚠️  Cannot connect to the API. Make sure the FastAPI server is running.")
+    except requests.exceptions.ConnectionError as exc:
+        st.error(f"⚠️ Cannot connect to the API at {API}{path}: {exc}")
         return None
     except requests.exceptions.Timeout:
-        st.error("⚠️ The API took too long to respond. Please verify FastAPI and try again.")
+        st.error(
+            f"⚠️ The API request to {API}{path} timed out after {read_timeout} seconds. "
+            "Please try again."
+        )
         return None
     except requests.exceptions.RequestException as exc:
-        st.error(f"⚠️ Cannot connect to the API: {exc}")
+        st.error(f"⚠️ The API request to {API}{path} failed: {exc}")
         return None
+
+
+def save_step_one_answers():
+    answers = dict(st.session_state.symptom_answers)
+    for key in INTAKE_BASIC_QUESTIONS:
+        answers[key] = st.session_state.get(f"symptom_step1_{key}", "")
+    for key in SYMPTOM_CATEGORY_QUESTIONS:
+        answers[key] = list(st.session_state.get(f"symptom_step1_{key}", []))
+    st.session_state.symptom_answers = answers
+
+
+def save_step_two_answers():
+    answers = dict(st.session_state.symptom_answers)
+    for key in INTAKE_TEXT_QUESTIONS:
+        answers[key] = st.session_state.get(f"symptom_step2_{key}", "").strip()
+    st.session_state.symptom_answers = answers
+
+
+def format_questionnaire_answer(value):
+    if isinstance(value, list):
+        return ", ".join(str(item) for item in value) or "Not provided"
+    return str(value) if value else "Not provided"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -555,7 +770,7 @@ with st.sidebar:
                     st.session_state.page = key
                     st.session_state.result = None
         else:
-            st.caption("Complete the patient questionnaire to continue.")
+            st.caption("Complete your Personal Information to continue.")
 
         st.divider()
         if st.button("🚪 Logout"):
@@ -567,6 +782,8 @@ with st.sidebar:
             st.session_state.intake_age = ""
             st.session_state.intake_gender = ""
             st.session_state.intake_dob = None
+            st.session_state.symptom_answers = default_symptom_answers()
+            st.session_state.symptom_step = 1
             st.session_state.page = "login"
             st.rerun()
     else:
@@ -607,9 +824,16 @@ def render_login():
                         st.session_state.profile_completed = False
                         st.session_state.patient_profile = None
                         st.session_state.intake_full_name = d["full_name"]
-                        st.session_state.intake_age = ""
-                        st.session_state.intake_gender = ""
-                        st.session_state.intake_dob = None
+                        st.session_state.intake_age = (
+                            str(d["age"]) if d.get("age") is not None else ""
+                        )
+                        st.session_state.intake_gender = d.get("gender") or ""
+                        st.session_state.intake_dob = (
+                            date.fromisoformat(d["date_of_birth"])
+                            if d.get("date_of_birth") else None
+                        )
+                        st.session_state.symptom_answers = default_symptom_answers()
+                        st.session_state.symptom_step = 1
                         st.session_state.page      = "intake"
                         st.rerun()
                     else:
@@ -645,13 +869,13 @@ def render_intake():
     st.markdown("""
     <div class='page-header'>
         <div>
-            <h1>Before we begin</h1>
-            <p>Please complete a few details before describing your symptoms</p>
+            <h1>Personal Information</h1>
+            <p>Keep your account details up to date before starting a symptom check</p>
         </div>
         <div style='font-size:28px'>📝</div>
     </div>
     """, unsafe_allow_html=True)
-    st.caption("These details are kept only in this browser session; they are not saved to your account.")
+    st.caption("Your information is saved to your account and will be prefilled next time you sign in.")
 
     with st.form("patient_intake_form"):
         full_name = st.text_input("Full name", key="intake_full_name")
@@ -693,6 +917,24 @@ def render_intake():
             st.error(error)
         return
 
+    profile_response = api(
+        "patch",
+        "/users/me",
+        json={
+            "full_name": full_name.strip(),
+            "age": age,
+            "gender": gender.strip(),
+            "date_of_birth": dob.isoformat(),
+        },
+    )
+    if not profile_response or not profile_response.ok:
+        message = (
+            profile_response.json().get("detail", "Could not save your profile.")
+            if profile_response else "Could not connect to save your profile."
+        )
+        st.error(f"Could not save your personal information: {message}")
+        return
+
     st.session_state.full_name = full_name.strip()
     st.session_state.patient_profile = {
         "full_name": full_name.strip(),
@@ -702,6 +944,7 @@ def render_intake():
     }
     st.session_state.profile_completed = True
     st.session_state.page = "check"
+    st.session_state.symptom_step = 1
     st.rerun()
 
 
@@ -912,7 +1155,7 @@ def render_check():
     <div class='page-header'>
         <div>
             <h1>Symptom Check</h1>
-            <p>Describe your symptoms to receive an overview</p>
+            <p>Answer a few questions to help us understand how you are feeling</p>
         </div>
         <div style='font-size:28px'>🔍</div>
     </div>
@@ -936,77 +1179,148 @@ def render_check():
                       for f in enabled if f != "history_tracking"])
     st.markdown(f"<div class='feature-strip'><span style='color:#64748b;font-size:12px'>Enabled:</span>{pills}</div>", unsafe_allow_html=True)
 
-    symptoms = st.text_area(
-        "Describe your symptoms",
-        height=140,
-        placeholder="e.g. I have had a headache for 2 days, mild fever around 99°F, sore throat, and feeling tired...",
-        key="symptoms_input",
-    )
-    duration_text = st.text_input(
-        "How many days have you had these symptoms?",
-        placeholder="Enter 0 if they started today (for example, 3)",
-        key="symptom_duration_days",
-    )
-    no_previous_health_issues = st.checkbox(
-        "i dont have previous health issues",
-        key="no_previous_health_issues",
-    )
-    previous_health_issues = st.text_area(
-        "Previous health issues",
-        height=110,
-        placeholder=(
-            "Describe any relevant diagnoses, such as high blood pressure, "
-            "diabetes, or heart conditions."
-        ),
-        key="previous_health_issues",
-        disabled=no_previous_health_issues,
-        max_chars=5000,
-    )
-    st.caption(
-        "Your symptom details and health history are sent to the configured service "
-        "and saved with this symptom check."
-    )
+    st.markdown("### Symptom details")
+    st.caption("Choose an option where applicable and select all that apply for multi-select questions.")
+    if "symptom_step" not in st.session_state:
+        st.session_state.symptom_step = 1
 
-    st.markdown("<div style='margin-top:2px'></div>", unsafe_allow_html=True)
-    # Location payload fields are retained here for later integration:
-    # "location_name": location_name,
-    # "latitude": lat if lat != 0.0 else None,
-    # "longitude": lng if lng != 0.0 else None,
+    if st.session_state.symptom_step == 1:
+        st.caption("Step 1 of 2 — Symptom questions")
+        with st.form("symptom_questionnaire_form"):
+            basic_columns = st.columns(2)
+            basic_keys = list(INTAKE_BASIC_QUESTIONS)
+            for column_index, column in enumerate(basic_columns):
+                with column:
+                    for key in basic_keys[column_index::2]:
+                        label, options = INTAKE_BASIC_QUESTIONS[key]
+                        if key in {"symptom_locations", "triggers", "relief_factors"}:
+                            st.multiselect(
+                                label,
+                                options,
+                                default=st.session_state.symptom_answers.get(key, []),
+                                key=f"symptom_step1_{key}",
+                            )
+                        else:
+                            choices = [""] + options
+                            selected = st.session_state.symptom_answers.get(key, "")
+                            st.selectbox(
+                                label,
+                                choices,
+                                index=choices.index(selected) if selected in choices else 0,
+                                format_func=lambda value: value or "Select an option",
+                                key=f"symptom_step1_{key}",
+                            )
 
-    action_col = st.columns([1])[0]
-    with action_col:
-        if st.button("🔍 Analyze Symptoms", key="btn_analyze"):
-            if not symptoms.strip():
-                st.warning("Please describe your symptoms first.")
+            st.markdown("### Other symptom areas")
+            category_columns = st.columns(2)
+            category_items = list(SYMPTOM_CATEGORY_QUESTIONS.items())
+            for column_index, column in enumerate(category_columns):
+                with column:
+                    for key, (label, options) in category_items[column_index::2]:
+                        st.multiselect(
+                            label,
+                            options,
+                            default=st.session_state.symptom_answers.get(key, []),
+                            key=f"symptom_step1_{key}",
+                        )
+
+            next_step = st.form_submit_button(
+                "Continue to additional details →",
+                type="primary",
+            )
+
+        if next_step:
+            save_step_one_answers()
+            st.session_state.symptom_step = 2
+            st.rerun()
+
+    else:
+        st.markdown("### Additional details")
+        st.caption("Step 2 of 2 — These fields are optional. Answers are saved with your health history and sent to the configured analysis service.")
+        with st.form("symptom_additional_details_form"):
+            allergy_column, condition_column = st.columns(2)
+            with allergy_column:
+                st.text_area(
+                    INTAKE_TEXT_QUESTIONS["allergies"],
+                    height=90,
+                    value=st.session_state.symptom_answers["allergies"],
+                    key="symptom_step2_allergies",
+                    max_chars=2000,
+                )
+            with condition_column:
+                st.text_area(
+                    INTAKE_TEXT_QUESTIONS["medical_conditions"],
+                    height=90,
+                    value=st.session_state.symptom_answers["medical_conditions"],
+                    key="symptom_step2_medical_conditions",
+                    max_chars=5000,
+                )
+            st.text_area(
+                INTAKE_TEXT_QUESTIONS["symptom_description"],
+                height=130,
+                value=st.session_state.symptom_answers["symptom_description"],
+                key="symptom_step2_symptom_description",
+                max_chars=10000,
+            )
+            previous_column, submit_column = st.columns([1, 2])
+            with previous_column:
+                previous_step = st.form_submit_button("← Back to questions")
+            with submit_column:
+                analyze = st.form_submit_button(
+                    "🔍 Analyze Symptoms",
+                    type="primary",
+                )
+
+        if previous_step:
+            save_step_two_answers()
+            st.session_state.symptom_step = 1
+            st.rerun()
+
+        if analyze:
+            save_step_two_answers()
+            questionnaire = dict(st.session_state.symptom_answers)
+
+            exclusive_options = {
+                "triggers": {"No known trigger"},
+                "relief_factors": {"Nothing helps", "Not applicable"},
+                **{
+                    key: {"None of the above"}
+                    for key in SYMPTOM_CATEGORY_QUESTIONS
+                },
+            }
+            for key, exclusive in exclusive_options.items():
+                selected = questionnaire.get(key, [])
+                if exclusive.intersection(selected):
+                    questionnaire[key] = [
+                        option for option in selected if option in exclusive
+                    ]
+            st.session_state.symptom_answers = questionnaire
+
+            has_symptom_details = bool(
+                questionnaire["symptom_description"]
+                or any(questionnaire[key] for key in INTAKE_BASIC_QUESTIONS)
+                or any(questionnaire[key] for key in SYMPTOM_CATEGORY_QUESTIONS)
+            )
+            if not has_symptom_details:
+                st.warning("Please answer at least one symptom question or describe your symptoms.")
             else:
-                try:
-                    duration_days = int(duration_text.strip())
-                    if not 0 <= duration_days <= 36500:
-                        raise ValueError
-                except ValueError:
-                    st.warning("Enter symptom duration as a whole number from 0 to 36500 days.")
-                else:
-                    health_history = (
-                        "None reported"
-                        if no_previous_health_issues
-                        else previous_health_issues.strip()
-                    )
-                    if not health_history:
-                        st.warning("Describe previous health issues or select the no-issues option.")
-                    else:
-                        with st.spinner("🤖 Consulting health model..."):
-                            payload = {
-                                "symptoms": symptoms.strip(),
-                                "symptom_duration_days": duration_days,
-                                "previous_health_issues": health_history,
-                            }
-                            r = api("post", "/symptom-check", json=payload)
-                            if r and r.status_code == 200:
-                                st.session_state.result = r.json()
-                                st.success("✅ Analysis complete!")
-                            else:
-                                msg = r.json().get("detail", "Analysis failed") if r else "Connection error"
-                                st.error(f"❌ {msg}")
+                with st.spinner("🤖 Consulting health model..."):
+                    payload = {
+                        "symptoms": questionnaire["symptom_description"],
+                        "previous_health_issues": questionnaire["medical_conditions"] or None,
+                        "questionnaire": questionnaire,
+                    }
+                    r = api("post", "/symptom-check", json=payload, timeout=(5, 180))
+                    if r is not None:
+                        if r.status_code == 200:
+                            st.session_state.result = r.json()
+                            st.success("✅ Analysis complete!")
+                        else:
+                            try:
+                                msg = r.json().get("detail", "Analysis failed")
+                            except ValueError:
+                                msg = r.text[:500] or "The API returned an unreadable error response."
+                            st.error(f"❌ Analysis request failed ({r.status_code}): {msg}")
 
     if st.session_state.result:
         st.markdown("<div class='divider'></div>", unsafe_allow_html=True)
@@ -1047,10 +1361,10 @@ def render_history():
     st.divider()
 
     for check in checks:
-        risk = (check.get("risk_level") or "low").lower()
+        risk = (check.get("risk_level") or "").lower()
         risk_badge = {
             "low": "🟢 Low", "moderate": "🟡 Moderate", "high": "🔴 High"
-        }.get(risk, "—")
+        }.get(risk, "Not analyzed")
 
         top_cond = check["conditions"][0]["name"] if check.get("conditions") else "—"
         date_str = check["created_at"][:10]
@@ -1061,6 +1375,23 @@ def render_history():
         ):
             st.markdown(f"**Symptoms:** {check['symptoms']}")
             st.markdown(f"**Location:** {check.get('location','—')}")
+            intake_data = check.get("intake_data") or {}
+            st.markdown("**Questionnaire responses**")
+            if intake_data:
+                for key, (label, _) in INTAKE_BASIC_QUESTIONS.items():
+                    st.write(
+                        f"**{label}** {format_questionnaire_answer(intake_data.get(key))}"
+                    )
+                for key, (label, _) in SYMPTOM_CATEGORY_QUESTIONS.items():
+                    st.write(
+                        f"**{label}** {format_questionnaire_answer(intake_data.get(key))}"
+                    )
+                for key, label in INTAKE_TEXT_QUESTIONS.items():
+                    st.write(
+                        f"**{label}** {format_questionnaire_answer(intake_data.get(key))}"
+                    )
+            else:
+                st.caption("Questionnaire responses are unavailable for this older record.")
 
             if check.get("conditions"):
                 st.markdown("**Conditions identified:**")

@@ -8,8 +8,8 @@ import json
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-from datetime import datetime, timedelta
-from typing import Optional, List
+from datetime import datetime, timedelta, date
+from typing import Optional, List, Dict, Any
 
 import httpx
 from fastapi import FastAPI, Depends, HTTPException, status
@@ -95,14 +95,45 @@ class TokenResponse(BaseModel):
     is_admin: bool
     full_name: str
     user_id: int
+    age: Optional[int] = None
+    gender: Optional[str] = None
+    date_of_birth: Optional[date] = None
+
+class SymptomQuestionnaire(BaseModel):
+    symptom_onset: Optional[str] = None
+    pain_description: Optional[str] = None
+    symptom_locations: List[str] = Field(default_factory=list)
+    triggers: List[str] = Field(default_factory=list)
+    relief_factors: List[str] = Field(default_factory=list)
+    symptom_trend: Optional[str] = None
+    taking_medication: Optional[str] = None
+    flu_like_symptoms: List[str] = Field(default_factory=list)
+    respiratory_ent_symptoms: List[str] = Field(default_factory=list)
+    digestive_symptoms: List[str] = Field(default_factory=list)
+    neurological_symptoms: List[str] = Field(default_factory=list)
+    cardiovascular_symptoms: List[str] = Field(default_factory=list)
+    musculoskeletal_symptoms: List[str] = Field(default_factory=list)
+    skin_allergy_symptoms: List[str] = Field(default_factory=list)
+    urinary_reproductive_symptoms: List[str] = Field(default_factory=list)
+    mental_health_symptoms: List[str] = Field(default_factory=list)
+    allergies: str = Field(default="", max_length=2000)
+    medical_conditions: str = Field(default="", max_length=5000)
+    symptom_description: str = Field(default="", max_length=10000)
 
 class SymptomRequest(BaseModel):
-    symptoms: str
+    symptoms: str = Field(default="", max_length=10000)
     symptom_duration_days: Optional[int] = Field(default=None, ge=0, le=36500)
     previous_health_issues: Optional[str] = Field(default=None, max_length=5000)
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     location_name: Optional[str] = ""
+    questionnaire: SymptomQuestionnaire = Field(default_factory=SymptomQuestionnaire)
+
+class UserProfileRequest(BaseModel):
+    full_name: str = Field(min_length=1, max_length=255)
+    age: int = Field(ge=0, le=120)
+    gender: str = Field(min_length=1, max_length=100)
+    date_of_birth: date
 
 class FeatureFlagUpdate(BaseModel):
     is_enabled: bool
@@ -136,8 +167,29 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
     token = create_token({"sub": str(user.id)})
     return TokenResponse(
         access_token=token, is_admin=user.is_admin,
-        full_name=user.full_name or user.email, user_id=user.id
+        full_name=user.full_name or user.email, user_id=user.id,
+        age=user.age, gender=user.gender, date_of_birth=user.date_of_birth,
     )
+
+
+@app.patch("/users/me")
+def update_current_user_profile(
+    req: UserProfileRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_user.full_name = req.full_name.strip()
+    current_user.age = req.age
+    current_user.gender = req.gender.strip()
+    current_user.date_of_birth = req.date_of_birth
+    db.commit()
+    db.refresh(current_user)
+    return {
+        "full_name": current_user.full_name,
+        "age": current_user.age,
+        "gender": current_user.gender,
+        "date_of_birth": current_user.date_of_birth.isoformat(),
+    }
 
 
 # ── Feature flags ─────────────────────────────────────────────────────────────
@@ -199,6 +251,7 @@ def build_prompt(
     previous_health_issues: Optional[str],
     location: str,
     features: List[str],
+    questionnaire: Dict[str, Any],
 ) -> str:
     sections = []
 
@@ -231,8 +284,17 @@ def build_prompt(
 
     schema = "{\n  " + ",\n  ".join(sections) + "\n}"
 
-    duration = f"{duration_days} day(s)" if duration_days is not None else "Not provided"
-    health_history = (previous_health_issues or "").strip() or "Not provided"
+    duration = (
+        f"{duration_days} day(s)"
+        if duration_days is not None
+        else questionnaire.get("symptom_onset") or "Not provided"
+    )
+    health_history = (
+        (previous_health_issues or "").strip()
+        or questionnaire.get("medical_conditions", "").strip()
+        or "Not provided"
+    )
+    questionnaire_answers = json.dumps(questionnaire, ensure_ascii=False, indent=2)
 
     return f"""You are a medical AI assistant. A user reports the following:
 
@@ -240,6 +302,8 @@ SYMPTOMS: {symptoms}
 DURATION: {duration}
 PREVIOUS HEALTH ISSUES: {health_history}
 LOCATION: {location or "Not specified"}
+QUESTIONNAIRE RESPONSES (user-reported):
+{questionnaire_answers}
 
 Based only on the user-provided symptoms, duration, and previous health issues, respond with a JSON object matching this exact schema:
 {schema}
@@ -314,6 +378,11 @@ async def call_openai(prompt: str) -> dict:
                 status_code=502,
                 detail=f"OpenAI request failed: {exc.response.text[:500] if exc.response else str(exc)}",
             ) from exc
+        except httpx.RequestError as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=f"OpenAI connection failed: {exc}",
+            ) from exc
 
         text = r.json()["choices"][0]["message"]["content"]
         return json.loads(text)
@@ -344,6 +413,7 @@ async def fetch_nearby_doctors(lat: float, lng: float, specialist: str) -> list:
 async def symptom_check(req: SymptomRequest,
                         current_user: User = Depends(get_current_user),
                         db: Session = Depends(get_db)):
+    questionnaire = req.questionnaire.model_dump()
     features = get_enabled_features(db)
     if not features:
         raise HTTPException(400, "No features are currently enabled by the admin.")
@@ -357,11 +427,14 @@ async def symptom_check(req: SymptomRequest,
         req.previous_health_issues,
         location_str,
         features,
+        questionnaire,
     )
-    gpt_raw = await call_openai(prompt)
 
-    # ── Persist to DB ──────────────────────────────────────────────────────────
-    reported_symptoms = req.symptoms
+    reported_symptoms = (
+        req.symptoms.strip()
+        or questionnaire["symptom_description"].strip()
+        or "No free-text symptom description provided."
+    )
     if req.symptom_duration_days is not None:
         reported_symptoms += f"\n\nDuration: {req.symptom_duration_days} day(s)"
     if req.previous_health_issues:
@@ -370,11 +443,16 @@ async def symptom_check(req: SymptomRequest,
     check = SymptomCheck(
         user_id=current_user.id,
         symptoms=reported_symptoms,
+        intake_data=questionnaire,
         location=location_str,
-        raw_result=json.dumps(gpt_raw),
-        risk_level=gpt_raw.get("risk_level"),
     )
-    db.add(check); db.flush()   # get check.id before adding children
+    db.add(check)
+    db.commit()
+    db.refresh(check)
+
+    gpt_raw = await call_openai(prompt)
+    check.raw_result = json.dumps(gpt_raw)
+    check.risk_level = gpt_raw.get("risk_level")
 
     for cond in gpt_raw.get("possible_conditions", []):
         db.add(DiagnosedCondition(
@@ -427,6 +505,7 @@ def get_history(current_user: User = Depends(get_current_user),
         result.append({
             "id":         c.id,
             "symptoms":   c.symptoms,
+            "intake_data": c.intake_data or {},
             "location":   c.location,
             "risk_level": c.risk_level,
             "created_at": c.created_at.isoformat(),
@@ -448,6 +527,7 @@ def get_history_detail(check_id: int,
     return {
         "id":         c.id,
         "symptoms":   c.symptoms,
+        "intake_data": c.intake_data or {},
         "location":   c.location,
         "risk_level": c.risk_level,
         "created_at": c.created_at.isoformat(),

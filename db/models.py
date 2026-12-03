@@ -5,7 +5,7 @@ db/models.py – SQLAlchemy models + MySQL table creation helper
 from datetime import datetime
 from sqlalchemy import (
     create_engine, Column, Integer, String, Boolean, DateTime,
-    Text, Float, ForeignKey, JSON
+    Text, Float, ForeignKey, JSON, Date, inspect, text
 )
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
@@ -20,6 +20,9 @@ class User(Base):
     email         = Column(String(255), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     full_name     = Column(String(255))
+    age           = Column(Integer)
+    gender        = Column(String(100))
+    date_of_birth = Column(Date)
     is_admin      = Column(Boolean, default=False)
     is_active     = Column(Boolean, default=True)
     created_at    = Column(DateTime, default=datetime.utcnow)
@@ -45,6 +48,7 @@ class SymptomCheck(Base):
     id          = Column(Integer, primary_key=True, index=True)
     user_id     = Column(Integer, ForeignKey("users.id"), nullable=False)
     symptoms    = Column(Text, nullable=False)
+    intake_data = Column(JSON)
     location    = Column(String(500))
     raw_result  = Column(Text)          # full GPT JSON response
     risk_level  = Column(String(20))    # Low / Moderate / High
@@ -112,9 +116,34 @@ DEFAULT_ADMIN = {
 }
 
 
+def _migrate_existing_schema(engine):
+    schema_updates = {
+        "users": {
+            "age": "INTEGER",
+            "gender": "VARCHAR(100)",
+            "date_of_birth": "DATE",
+        },
+        "symptom_checks": {
+            "intake_data": "JSON",
+        },
+    }
+
+    for table_name, columns in schema_updates.items():
+        existing = {column["name"] for column in inspect(engine).get_columns(table_name)}
+        missing = [(name, sql_type) for name, sql_type in columns.items()
+                   if name not in existing]
+        if missing:
+            with engine.begin() as connection:
+                for name, sql_type in missing:
+                    connection.execute(text(
+                        f"ALTER TABLE {table_name} ADD COLUMN {name} {sql_type}"
+                    ))
+
+
 def init_db(database_url: str):
     engine = create_engine(database_url, echo=False)
     Base.metadata.create_all(bind=engine)
+    _migrate_existing_schema(engine)
 
     SessionLocal = sessionmaker(bind=engine)
     db = SessionLocal()

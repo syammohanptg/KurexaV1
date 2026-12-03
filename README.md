@@ -182,6 +182,10 @@ Authentication: OAuth2 password flow with JWT. Obtain token from `/auth/login` u
         }
         ```
 
+- PATCH `/users/me` — Save the authenticated user's personal information
+    - Body: `{ "full_name": string, "age": integer, "gender": string, "date_of_birth": "YYYY-MM-DD" }`
+    - These fields are returned by `/auth/login` and prefilled on the Personal Information screen.
+
 - GET `/features` — List feature flags (public)
     - Response: `[ { "key": "possible_conditions", "label": "...", "enabled": true }, ... ]`
 
@@ -197,15 +201,24 @@ Authentication: OAuth2 password flow with JWT. Obtain token from `/auth/login` u
         ```json
         {
             "symptoms": "I have a sore throat and mild fever",
-            "symptom_duration_days": 3,
             "previous_health_issues": "High blood pressure",
-            "latitude": 12.9716,
-            "longitude": 77.5946,
-            "location_name": "Bengaluru"
+            "questionnaire": {
+                "symptom_onset": "3–7 days ago",
+                "pain_description": "Not applicable",
+                "symptom_locations": ["Throat"],
+                "triggers": [],
+                "relief_factors": ["Rest"],
+                "symptom_trend": "Staying the same",
+                "taking_medication": "No",
+                "flu_like_symptoms": ["Mild fever (99°F–100.4°F / 37.2°C–38°C)"],
+                "allergies": "",
+                "medical_conditions": "High blood pressure",
+                "symptom_description": "I have a sore throat and mild fever"
+            }
         }
         ```
-    - `symptom_duration_days` and `previous_health_issues` are optional for API clients; the UI asks for both and allows users to report no previous issues.
-    - Behavior: Server includes symptom duration and prior health issues in the AI prompt, saves them with the symptom report, persists related `DiagnosedCondition` / `HomeRemedy` / `DoctorRecommendation` rows, and returns:
+    - `symptoms`, `previous_health_issues`, and `questionnaire` are optional for API clients. The UI collects symptom selections on the first screen and optional allergies, medical conditions, and a free-text description on the second.
+    - Behavior: The server saves the complete questionnaire with the symptom check before calling the analysis service, so answers remain in history if analysis fails. It includes user-reported answers in the AI prompt and, on success, persists related `DiagnosedCondition` / `HomeRemedy` / `DoctorRecommendation` rows and returns:
         ```json
         {
             "check_id": 123,
@@ -217,6 +230,7 @@ Authentication: OAuth2 password flow with JWT. Obtain token from `/auth/login` u
 
 - GET `/history` — List recent checks for current user (Authenticated)
 - GET `/history/{check_id}` — Full detail for check (Authenticated)
+    - Both history endpoints include the saved questionnaire responses for each check.
 
 - GET `/health` — Health check (public)
 
@@ -225,9 +239,9 @@ Notes:
 - GPT call is performed in `api/main.py` via `call_openai()` and expects JSON-only responses.
 
 **Data model (high level)**
-- `users`: id, email, password_hash, full_name, is_admin, is_active, created_at
+- `users`: id, email, password_hash, full_name, age, gender, date_of_birth, is_admin, is_active, created_at
 - `feature_flags`: feature_key, label, is_enabled
-- `symptom_checks`: user_id, symptoms, raw_result (JSON), risk_level, created_at
+- `symptom_checks`: user_id, symptoms, intake_data (JSON questionnaire answers), raw_result (JSON), risk_level, created_at
 - `diagnosed_conditions`, `home_remedies`, `doctor_recommendations` — linked to checks
 
 See schema and init logic in `db/models.py`.
@@ -242,13 +256,13 @@ See schema and init logic in `db/models.py`.
 
 **Interaction flow (quick)**
 1. User signs in/registers via Streamlit UI which calls `/auth/login` or `/auth/register`.
-2. After signing in, the user completes a required questionnaire with their full name, age, gender, and date of birth.
-3. User enters symptoms, duration in days, and previous health issues (or indicates none).
-4. UI POSTs `/symptom-check` with Bearer token; the backend includes those details in the AI prompt.
+2. After signing in, the user completes or reviews the Personal Information screen; name, age, gender, and date of birth are saved to the account and prefilled on later sign-ins.
+3. User completes the two-screen symptom questionnaire. Symptom selections appear on the first screen; allergies, existing medical conditions, and a free-text symptom description are optional on the second screen. Answers can be revisited before submission.
+4. UI POSTs `/symptom-check` with a Bearer token; the backend includes the provided answers in the AI prompt and saves them with the check.
 5. Backend receives JSON-only reply, saves the reported details with the check, and returns structured results.
 6. UI shows a pie chart with a distinct color for each possible condition and its reported percentage centered in the slice, alongside remedies, risk badge, and nearby doctors (if available). Slice sizes are normalized for display; model estimates may overlap and need not total 100%.
 
-The questionnaire answers are held in the Streamlit session only and are not saved to the user account.
+Questionnaire answers are saved with each symptom check and displayed in the user's health history.
 
 **Run / Dev instructions**
 
